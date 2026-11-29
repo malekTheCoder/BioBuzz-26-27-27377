@@ -29,7 +29,7 @@ public class v1tele extends LinearOpMode {
 
     // ---- Flywheel speeds in ticks/sec ----
     public static double POLLEN_TARGET = 1600, NECTAR_TARGET = 1850;
-    public static double TOLERANCE_TPS = 50;
+    public static double TOLERANCE_TPS = 20;
     public static double MAX_TPS = 2000;
 
     public static double POLLEN_KF = 1.0 / 2600;
@@ -181,12 +181,12 @@ public class v1tele extends LinearOpMode {
             double nectarVelo = nectarShooter.getVelocity();
 
             if (gamepad1.dpadUpWasPressed()) {
-                offset += 10;
+                offset += 5;
             }
             if (gamepad1.dpadDownWasPressed()) {
-                offset -= 10;
+                offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, 1610 + offset));
+            target = Math.max(0, Math.min(MAX_TPS, 1635 + offset));
 
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(target);
