@@ -20,7 +20,7 @@ public class Gate {
         if (open == true) {
             pollenServo.setPosition(0.3); // choose this
         } else {
-            pollenServo.setPosition(0); // choose this
+            pollenServo.setPosition(0.08); // choose this
         }
     }
 

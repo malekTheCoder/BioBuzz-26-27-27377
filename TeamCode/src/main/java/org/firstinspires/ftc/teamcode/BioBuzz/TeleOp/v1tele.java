@@ -186,7 +186,7 @@ public class v1tele extends LinearOpMode {
             if (gamepad1.dpadDownWasPressed()) {
                 offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, 1635 + offset));
+            target = Math.max(0, Math.min(MAX_TPS, 1570 + offset));
 
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(target);

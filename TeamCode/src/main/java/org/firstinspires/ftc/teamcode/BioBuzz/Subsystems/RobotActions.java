@@ -61,10 +61,10 @@ public class RobotActions {
     public static Action shootAction(double feedSeconds) {
         return new SequentialAction(
                 new InstantAction(() -> {
-                    robot.shooter.setPollenVelocity(1620);
+                    robot.shooter.setPollenVelocity(1570);
                 }),
                 new Actions.RunnableAction(() ->
-                        Math.abs(1620 - robot.shooter.getPollenVelocity()) > 100),
+                        Math.abs(1570 - robot.shooter.getPollenVelocity()) > 30),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(false);
                     robot.intake.intakeElements(1);

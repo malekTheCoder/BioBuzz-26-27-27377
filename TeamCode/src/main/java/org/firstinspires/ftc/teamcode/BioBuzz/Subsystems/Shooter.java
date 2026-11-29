@@ -13,7 +13,7 @@ public class Shooter {
     private MotorEx nectarShooter;
     private MotorEx pollenShooter;
     // Tune these in FTC Dashboard
-    public static double kP = 6; // tune
+    public static double kP = 14; // tune
     public static double kI = 0.122;
     public static double kD = 0;
     public static double kF = 12.2;
