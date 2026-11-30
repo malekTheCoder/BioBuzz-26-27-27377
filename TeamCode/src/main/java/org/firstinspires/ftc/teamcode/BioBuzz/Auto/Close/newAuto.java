@@ -5,14 +5,17 @@ import static org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common.robot;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.ParallelAction;
 import com.acmerobotics.roadrunner.SequentialAction;
+import com.acmerobotics.roadrunner.SleepAction;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import org.firstinspires.ftc.teamcode.BioBuzz.Auto.AbstractAuto;
+import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Actions;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.FollowPathAction;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
+import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 
 @Autonomous (name = "newAuto")
 public class newAuto extends AbstractAuto {
@@ -52,10 +55,13 @@ public class newAuto extends AbstractAuto {
         robot.actionScheduler.addAction(
                 new SequentialAction(
                         new SequentialAction(
-                                RobotActions.startTurretTracking(),
                                 new ParallelAction(
                                         new InstantAction(() -> f.setMaxPower(.5)),
+                                        RobotActions.startTurretTracking(),
                                         new FollowPathAction(f, path.preload, true)
+                                ),
+                                new ParallelAction(
+                                        RobotActions.shootAction(3)
                                 )
                         )
                 )
@@ -67,6 +73,11 @@ public class newAuto extends AbstractAuto {
         robot.actionScheduler.addAction(
                 new SequentialAction(
                         new ParallelAction(
+                                new Actions.CallbackAction(
+                                        RobotActions.intakeAction(
+                                                .5 ,4),
+                                        path.intake, 0.01, 0, f, "intaking"
+                                ),
                                 new FollowPathAction(f, path.intake, true),
                                 new InstantAction(() -> f.setMaxPower(.7))
                         ),
