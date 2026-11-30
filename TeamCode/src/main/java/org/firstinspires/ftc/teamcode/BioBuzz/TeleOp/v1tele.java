@@ -1,4 +1,3 @@
-
 package org.firstinspires.ftc.teamcode.BioBuzz.TeleOp;
 
 import static org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common.robot;
@@ -185,7 +184,11 @@ public class v1tele extends LinearOpMode {
             if (gamepad1.dpadDownWasPressed()) {
                 offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, 1560 + offset));
+
+            // Flywheel target now comes from the distance table, plus your dpad trim
+            double distance = RobotActions.getDistanceToGoal();
+            target = Math.max(0, Math.min(MAX_TPS,
+                    Shooter.getVelocityForDistance(distance) + offset));
 
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(target);
@@ -232,22 +235,16 @@ public class v1tele extends LinearOpMode {
             frontRight.setPower(fr / max);
             backRight.setPower(br / max);
 
-            boolean atSpeed = false;
-
-            if (Math.abs(target - pollenVelo) < TOLERANCE_TPS) {
-                atSpeed = true;
-            } else {
-                atSpeed = false;
-            }
-
-            double distance = RobotActions.getDistanceToGoal();
+            boolean atSpeed = Math.abs(target - pollenVelo) < TOLERANCE_TPS;
 
 
-                // ---- Telemetry ----
+            // ---- Telemetry ----
 
             telemetry.addData("rx", rx);
             telemetry.addData("y", y);
             telemetry.addData(" total target", target);
+            telemetry.addData("offset", offset);
+            telemetry.addData("raw distance", distance);
             telemetry.addData("Pollen velocity", pollenShooter.getVelocity());
             telemetry.addData("At speed", atSpeed);
             telemetry.addData("status of gate", gatePosition);

@@ -94,6 +94,26 @@ public class Shooter {
             return 2100;
         }
     }
+// raw distance 150 1550
+    //raw distance 145  1500
+    // raw distance 160  1550
+    //raw dist 133  1605
+    // Distance -> flywheel velocity (ticks/sec). Keep sorted by distance, smallest first.
+    // Distance is whatever RobotActions.getDistanceToGoal() returns (the raw number).
+    // These numbers are placeholders. Replace them with your own measured points.
+private static final double[] SHOT_DIST = { 125,  130, 145,  150,  160 };
+    private static final double[] SHOT_VELO = {1605, 1602, 1500, 1555, 1585 };
+    // Interpolates between the table points so speed changes smoothly with distance.
+    public static double getVelocityForDistance(double d) {
+        if (d <= SHOT_DIST[0]) return SHOT_VELO[0];
+        for (int i = 1; i < SHOT_DIST.length; i++) {
+            if (d <= SHOT_DIST[i]) {
+                double t = (d - SHOT_DIST[i - 1]) / (SHOT_DIST[i] - SHOT_DIST[i - 1]);
+                return SHOT_VELO[i - 1] + t * (SHOT_VELO[i] - SHOT_VELO[i - 1]);
+            }
+        }
+        return SHOT_VELO[SHOT_VELO.length - 1];
+    }
 
 
 
