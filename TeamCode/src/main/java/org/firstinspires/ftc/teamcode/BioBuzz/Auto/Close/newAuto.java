@@ -55,13 +55,14 @@ public class newAuto extends AbstractAuto {
         robot.actionScheduler.addAction(
                 new SequentialAction(
                         new SequentialAction(
-                                RobotActions.startTurretTracking(),
                                 new ParallelAction(
                                         new InstantAction(() -> f.setMaxPower(.5)),
+                                        RobotActions.startTurretTracking(),
                                         new FollowPathAction(f, path.preload, true)
                                 ),
-                                RobotActions.shootAction(3)
-
+                                new ParallelAction(
+                                        RobotActions.shootAction(3)
+                                )
                         )
                 )
         );

@@ -21,6 +21,7 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.BioBuzz.Auto.Close.Paths;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Robot;
+import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 
 @Config
@@ -28,12 +29,10 @@ import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 public class v1tele extends LinearOpMode {
 
     // ---- Flywheel speeds in ticks/sec ----
-    public static double POLLEN_TARGET = 1600, NECTAR_TARGET = 1850;
-    public static double TOLERANCE_TPS = 20;
+    public static double TOLERANCE_TPS = 30;
     public static double MAX_TPS = 2000;
 
-    public static double POLLEN_KF = 1.0 / 2600;
-    public static double POLLEN_KP = 0.001;
+
     public static double START_X = 55.5, START_Y = 8.5, START_HEADING_DEGREES = 90;
     private IMU imu;
 
@@ -186,7 +185,7 @@ public class v1tele extends LinearOpMode {
             if (gamepad1.dpadDownWasPressed()) {
                 offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, 1570 + offset));
+            target = Math.max(0, Math.min(MAX_TPS, 1560 + offset));
 
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(target);
@@ -241,6 +240,8 @@ public class v1tele extends LinearOpMode {
                 atSpeed = false;
             }
 
+            double distance = RobotActions.getDistanceToGoal();
+
 
                 // ---- Telemetry ----
 
@@ -251,7 +252,7 @@ public class v1tele extends LinearOpMode {
             telemetry.addData("At speed", atSpeed);
             telemetry.addData("status of gate", gatePosition);
             telemetry.addData("gate position", nectarGate.getPosition());
-            //telemetry.addData("distance in inches", distance * .0254);
+            telemetry.addData("distance in inches", distance * .0254);
             Pose pose = robot.drivetrain.getPose();
             telemetry.addData("Robot X", "%.1f", pose.getX());
             telemetry.addData("Robot Y", "%.1f", pose.getY());

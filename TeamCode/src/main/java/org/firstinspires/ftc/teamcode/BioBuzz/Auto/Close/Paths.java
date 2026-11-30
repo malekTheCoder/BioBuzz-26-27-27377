@@ -63,7 +63,7 @@ public class Paths {
 
     // Simple path-only auto.
     public static Pose P_SIMPLE_START = new Pose(54.9, 8.7103);
-    public static Pose P_SIMPLE_PATH1 = new Pose(54.9, 13.5);
+    public static Pose P_SIMPLE_PATH1 = new Pose(54.9, 9);
     public static Pose P_SIMPLE_POINT2_START = new Pose(54.9, 13.5);
     public static Pose P_SIMPLE_POINT2 = new Pose(9.5, 20.0257);
     public static Pose P_SIMPLE_POINT2_CONTROL1 = new Pose(9.5, 75.4478);

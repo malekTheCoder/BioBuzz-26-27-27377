@@ -18,9 +18,9 @@ public class Gate {
 
     public void pollenGate(boolean open) {
         if (open == true) {
-            pollenServo.setPosition(0.3); // choose this
+            pollenServo.setPosition(0); // choose this
         } else {
-            pollenServo.setPosition(0.08); // choose this
+            pollenServo.setPosition(.15); // choose this
         }
     }
 

@@ -66,14 +66,14 @@ public class RobotActions {
                 new Actions.RunnableAction(() ->
                         Math.abs(1570 - robot.shooter.getPollenVelocity()) > 30),
                 new InstantAction(() -> {
-                    robot.pollenServo.pollenGate(false);
+                    robot.pollenServo.pollenGate(true);
                     robot.intake.intakeElements(1);
-                    robot.transfer.loadElements(1);
+                    robot.transfer.loadElements(.7);
                 }),
                 new SleepAction(feedSeconds),
                 // 4. shut everything off
                 new InstantAction(() -> {
-                    robot.pollenServo.pollenGate(true);
+                    robot.pollenServo.pollenGate(false);
                     robot.intake.stop();
                     robot.transfer.stop();
                     robot.shooter.setPollenVelocity(0);
