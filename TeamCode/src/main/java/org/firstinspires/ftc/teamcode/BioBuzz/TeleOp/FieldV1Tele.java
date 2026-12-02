@@ -47,6 +47,10 @@ public class FieldV1Tele extends LinearOpMode {
 
     public double target = 0;
 
+    public static double goal = 1560;
+
+    public static double multiplier = 1;
+
     public double offset = 0;
 
     private boolean gatePosition = false;
@@ -199,12 +203,12 @@ public class FieldV1Tele extends LinearOpMode {
             if (gamepad1.dpadDownWasPressed()) {
                 offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, 1560 + offset));
+            target = Math.max(0, Math.min(MAX_TPS, goal));
 
             if (gamepad1.left_bumper) {
-                robot.shooter.setPollenVelocity(target);
+                robot.shooter.setPollenVelocity(goal);
 
-                if (Math.abs(target - pollenVelo) < TOLERANCE_TPS) {
+                if (Math.abs(target - pollenVelo * multiplier) < TOLERANCE_TPS) {
                     pollenGate.setPosition(pollenGATE_OPEN);
                     nectarGate.setPosition(nectarGATE_OPEN);
                     intake.setPower(1);
@@ -273,6 +277,8 @@ public class FieldV1Tele extends LinearOpMode {
             telemetry.addData("y", y);
             telemetry.addData(" total target", target);
             telemetry.addData("Pollen velocity", pollenShooter.getVelocity());
+            telemetry.addData("Pollen Fake velocity", pollenShooter.getVelocity() * 3.1);
+
             telemetry.addData("At speed", atSpeed);
             telemetry.addData("status of gate", gatePosition);
             telemetry.addData("gate position", nectarGate.getPosition());
