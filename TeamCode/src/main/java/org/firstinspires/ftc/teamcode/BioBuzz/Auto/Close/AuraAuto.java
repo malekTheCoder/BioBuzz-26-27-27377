@@ -24,8 +24,7 @@ public class AuraAuto extends AbstractAuto {
 
     @Override
     protected Pose getStartPose() {
-        return NewPaths.getStartPose();
-    }
+        return AuraPaths.getStartPose();    }
 
 
     @Override
@@ -81,7 +80,8 @@ public class AuraAuto extends AbstractAuto {
                                         path.intake, 0.01, 0, f, "intaking"
                                 ),
                                 new FollowPathAction(f, path.intake, true),
-                                new InstantAction(() -> f.setMaxPower(.7))
+                                new InstantAction(() -> f.setMaxPower(.7)),
+                                RobotActions.gateClose()
                         ),
                         RobotActions.intakeAction(1, 4)
                 )

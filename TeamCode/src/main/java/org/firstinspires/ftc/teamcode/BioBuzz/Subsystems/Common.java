@@ -17,10 +17,10 @@ public class Common {
     public static boolean isRed = false;
 
     // red goal position blue gets mirrored
-    public static double RED_GOAL_X = 57.5;
-    public static double RED_GOAL_Y = 85.4;
-    public static double RED_BOTTOM_GOAL_X = 57.5;
-    public static double RED_BOTTOM_GOAL_Y = 59.31;
+    public static double RED_GOAL_X = 59.5;
+    public static double RED_GOAL_Y = 83;
+    public static double RED_BOTTOM_GOAL_X = 59.7;
+    public static double RED_BOTTOM_GOAL_Y = 59;
     public static double FIELD_MIDLINE_Y = 72.0;
 
     public static Pose getGoalForAlliance(boolean redAlliance) {

@@ -58,6 +58,14 @@ public class RobotActions {
     // ── SHOOTER ───────────────────────────────────────────────────────────
     private static double shotVelocity = 1615;
 
+    public static Action gateClose() {
+        return new SequentialAction(
+                new InstantAction(() -> {
+                    robot.pollenServo.pollenGate(false);
+                })
+        );
+    }
+
     public static Action shootAction(double feedSeconds) {
         return new SequentialAction(
                 new InstantAction(() -> {

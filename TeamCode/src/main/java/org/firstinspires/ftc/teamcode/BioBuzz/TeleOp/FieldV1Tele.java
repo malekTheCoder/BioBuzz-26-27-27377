@@ -41,7 +41,9 @@ public class FieldV1Tele extends LinearOpMode {
     //   90 = driver stands on the robot's RIGHT side at start (driver's forward = robot's left)
     //  -90 = driver stands on the robot's LEFT side at start
     //    0 = driver stands behind the robot at start
-    public static double DRIVER_OFFSET_DEGREES = -90;
+    // Picked automatically from the alliance (D-pad left = red, D-pad right = blue).
+    public static double RED_DRIVER_OFFSET_DEGREES = 90;
+    public static double BLUE_DRIVER_OFFSET_DEGREES = -90;
 
     private IMU imu;
 
@@ -49,16 +51,14 @@ public class FieldV1Tele extends LinearOpMode {
 
     public static double goal = 1560;
 
-    public static double multiplier = 1;
-
     public double offset = 0;
 
     private boolean gatePosition = false;
 
     // Pinpoint heading (radians) that counts as "forward" for the driver
     private double headingZero = 0;
-    // extra rotation (radians) between "robot facing at zero" and the driver's forward
-    private double driverOffset = 0;
+    // true after OPTIONS/BACK: robot was pointed away from the driver, so no side offset needed
+    private boolean headingManuallyReset = false;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -153,8 +153,6 @@ public class FieldV1Tele extends LinearOpMode {
         imu.resetYaw();
         robot.run();
         headingZero = robot.drivetrain.getPose().getHeading();
-        // robot starts facing the goals, but the driver stands on the side
-        driverOffset = Math.toRadians(DRIVER_OFFSET_DEGREES);
 
         robot.centerTurret();
 
@@ -186,7 +184,7 @@ public class FieldV1Tele extends LinearOpMode {
             if (gamepad1.options || gamepad1.back) {
                 imu.resetYaw();
                 headingZero = pose.getHeading();
-                driverOffset = 0;
+                headingManuallyReset = true;
             }
 
             // ---- Drive inputs ----
@@ -208,7 +206,7 @@ public class FieldV1Tele extends LinearOpMode {
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(goal);
 
-                if (Math.abs(target - pollenVelo * multiplier) < TOLERANCE_TPS) {
+                if (Math.abs(target - pollenVelo) < TOLERANCE_TPS) {
                     pollenGate.setPosition(pollenGATE_OPEN);
                     nectarGate.setPosition(nectarGATE_OPEN);
                     intake.setPower(1);
@@ -240,6 +238,10 @@ public class FieldV1Tele extends LinearOpMode {
                 heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
             }
             if (INVERT_HEADING) heading = -heading;
+            // robot starts facing the goals, but the driver stands on the side,
+            // and which side depends on the alliance
+            double driverOffset = headingManuallyReset ? 0 : Math.toRadians(
+                    Common.isRed ? RED_DRIVER_OFFSET_DEGREES : BLUE_DRIVER_OFFSET_DEGREES);
             heading -= driverOffset; // make "forward" = away from the driver
 
             double rotX = x * Math.cos(-heading) - y * Math.sin(-heading); // robot strafe
@@ -268,6 +270,8 @@ public class FieldV1Tele extends LinearOpMode {
             double distance = RobotActions.getDistanceToGoal();
 
             // ---- Telemetry ----
+            telemetry.addData("Alliance / driver offset", "%s / %.0f deg",
+                    Common.isRed ? "RED" : "BLUE", Math.toDegrees(driverOffset));
             telemetry.addData("Field heading (deg)", "%.1f", Math.toDegrees(heading));
             telemetry.addData("Pinpoint heading (deg)", "%.1f",
                     Math.toDegrees(pose.getHeading() - headingZero));
