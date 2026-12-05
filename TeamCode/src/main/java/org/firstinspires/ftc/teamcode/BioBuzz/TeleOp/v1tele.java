@@ -29,7 +29,7 @@ public class v1tele extends LinearOpMode {
 
     // ---- Start spots when auto did NOT run (robot faces its own goal, like auto) ----
     public static double RED_START_X = 55.5, RED_START_Y = 8.5, RED_START_HEADING_DEGREES = 90;
-    public static double BLUE_START_X = 86.5, BLUE_START_Y = 133, BLUE_START_HEADING_DEGREES = 270;
+    public static double BLUE_START_X = 86.5, BLUE_START_Y = 130.5, BLUE_START_HEADING_DEGREES = 270;
 
     // ---- FIELD CENTRIC: field direction that is "away from the driver" ----
     // Red driver stands on the red-goal side (left), so away = 0 deg.
@@ -93,7 +93,7 @@ public class v1tele extends LinearOpMode {
         nectarGate.setDirection(Servo.Direction.FORWARD);
 
         final double pollenGATE_OPEN = 0;
-        final double pollenGATE_CLOSED = .15;
+        final double pollenGATE_CLOSED = .25;
         final double nectarGATE_OPEN = .4;
         final double nectarGATE_CLOSED = .2;
 
@@ -150,7 +150,7 @@ public class v1tele extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            robot.shooter.setPollenVelocity(1480);
+            //robot.shooter.setPollenVelocity(1480);
 
             // Alliance buttons during the match (they do NOT move the robot's position)
             if (gamepad1.dpad_left && !lastRed) {
@@ -201,13 +201,29 @@ public class v1tele extends LinearOpMode {
 
             double pollenVelo = pollenShooter.getVelocity();
 
-            if (gamepad1.dpadUpWasPressed()) {
+            if (gamepad2.dpadUpWasPressed()) {
                 offset += 5;
             }
-            if (gamepad1.dpadDownWasPressed()) {
+            if (gamepad2.dpadDownWasPressed()) {
                 offset -= 5;
             }
 
+            if (gamepad1.dpad_down) {
+                Pose p = robot.drivetrain.getPose();
+                robot.drivetrain.setPose(new Pose(p.getX(), 8.5, p.getHeading()));
+            }
+            if (gamepad1.dpad_up) {
+                Pose p = robot.drivetrain.getPose();
+                robot.drivetrain.setPose(new Pose(p.getX(), 130.5, p.getHeading()));
+            }
+            if (gamepad1.dpad_left) {
+                Pose p = robot.drivetrain.getPose();
+                robot.drivetrain.setPose(new Pose(9.7, p.getY(), p.getHeading()));
+            }
+            if (gamepad1.dpad_up) {
+                Pose p = robot.drivetrain.getPose();
+                robot.drivetrain.setPose(new Pose(134, p.getY(), p.getHeading()));
+            }
             double bestVelocity = robot.shooter.getClosestVelocity();
 
             target = Math.max(0, Math.min(MAX_TPS, bestVelocity + offset));
