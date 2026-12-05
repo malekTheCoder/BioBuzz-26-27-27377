@@ -39,7 +39,8 @@ public class AuraPaths {
     // Path 4
     public static Pose P_SHOOT2 = new Pose(55, 138); // keeps path 4 clear of the side flower and the hives
 
-    public static Pose P_INTAKE2 = new Pose(30, 138);
+    public static Pose CP_INTAKE2 = new Pose(53,105);
+    public static Pose P_INTAKE2 = new Pose(17, 138);
 
     public static double H_90 = Math.toRadians(90);
 
@@ -124,7 +125,7 @@ public class AuraPaths {
                 .setLinearHeadingInterpolation(H_275, H_185)
                 .build();
         shoot3 = f.pathBuilder()
-                .addPath(new BezierLine(P_INTAKE2, P_SHOOT2))
+                .addPath(new BezierCurve(P_INTAKE2, CP_INTAKE2, P_SHOOT2))
                 .setLinearHeadingInterpolation(H_185, H_275)
                 .build();
     }

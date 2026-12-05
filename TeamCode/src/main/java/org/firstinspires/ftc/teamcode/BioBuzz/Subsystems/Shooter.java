@@ -94,47 +94,14 @@ public class Shooter {
             return 2100;
         }
     }
-// raw distance 150 1550
-    //raw distance 145  1500
-    // raw distance 160  1550
-    //raw dist 133  1605
-    // Distance -> flywheel velocity (ticks/sec). Keep sorted by distance, smallest first.
-    // Distance is whatever RobotActions.getDistanceToGoal() returns (the raw number).
-    // These numbers are placeholders. Replace them with your own measured points.
-private static final double[] SHOT_DIST = { 125,  130, 145,  150,  160 };
-    private static final double[] SHOT_VELO = {1605, 1602, 1500, 1555, 1585 };
-    // Interpolates between the table points so speed changes smoothly with distance.
-    public static double getVelocityForDistance(double d) {
-        if (d <= SHOT_DIST[0]) return SHOT_VELO[0];
-        for (int i = 1; i < SHOT_DIST.length; i++) {
-            if (d <= SHOT_DIST[i]) {
-                double t = (d - SHOT_DIST[i - 1]) / (SHOT_DIST[i] - SHOT_DIST[i - 1]);
-                return SHOT_VELO[i - 1] + t * (SHOT_VELO[i] - SHOT_VELO[i - 1]);
-            }
-        }
-        return SHOT_VELO[SHOT_VELO.length - 1];
-    }
 
     public static double [][] SHOT_SPOTS = {
-            {57.5, 9.3, 1535},
-
-            {55.5, 8.5, 1530},
-            {53.5, 19, 1515},
-
-            {41.7, 11.8, 1565},
-            {72, 11, 1555},
-            {24.2, 12.8, 1570},
-            {41.4, 19, 1495},
-//bootoom
-            {55.5, 135.5, 1510},
-            {41.7, 132.2, 1545},
-            {72, 133, 1530},
-            {26.5, 136.0, 1545},
-            {41, 125.5, 1480},
-            {93.5, 135, 1540},
-            {62, 129, 1500},
-
-
+        {55.5, 8.5, 1535},
+            {32, 10.7, 1568},
+            {48.3, 22.1, 1500},
+            {85, 11.5, 1572},
+            {99.4, 8.5, 1645},
+            {13.1, 17.7, 1660}
     };
 
     public static double getClosestVelocity() {
@@ -154,8 +121,6 @@ private static final double[] SHOT_DIST = { 125,  130, 145,  150,  160 };
         }
         return bestVelocity;
     }
-
-
 
 
 
