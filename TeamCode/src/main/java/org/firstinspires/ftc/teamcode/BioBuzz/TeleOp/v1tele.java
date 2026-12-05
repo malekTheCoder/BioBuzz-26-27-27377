@@ -93,7 +93,7 @@ public class v1tele extends LinearOpMode {
         nectarGate.setDirection(Servo.Direction.FORWARD);
 
         final double pollenGATE_OPEN = 0;
-        final double pollenGATE_CLOSED = .15;
+        final double pollenGATE_CLOSED = .22;
         final double nectarGATE_OPEN = .4;
         final double nectarGATE_CLOSED = .2;
 
@@ -150,8 +150,6 @@ public class v1tele extends LinearOpMode {
 
         while (opModeIsActive()) {
 
-            robot.shooter.setPollenVelocity(1480);
-
             // Alliance buttons during the match (they do NOT move the robot's position)
             if (gamepad1.dpad_left && !lastRed) {
                 robot.turret.setAlliance(true);
@@ -201,11 +199,15 @@ public class v1tele extends LinearOpMode {
 
             double pollenVelo = pollenShooter.getVelocity();
 
-            if (gamepad1.dpadUpWasPressed()) {
+            if (gamepad2.right_bumper) {
                 offset += 5;
             }
-            if (gamepad1.dpadDownWasPressed()) {
+            if (gamepad2.left_bumper) {
                 offset -= 5;
+            }
+
+            if (gamepad2.dpad_down) {
+
             }
 
             double bestVelocity = robot.shooter.getClosestVelocity();
