@@ -1,6 +1,8 @@
 package org.firstinspires.ftc.teamcode.BioBuzz.Subsystems;
 
 import static org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common.robot;
+import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
+
 
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
@@ -66,17 +68,20 @@ public class RobotActions {
         );
     }
 
+    double bestVelocity = robot.shooter.getClosestVelocity();
+
     public static Action shootAction(double feedSeconds) {
         return new SequentialAction(
                 new InstantAction(() -> {
-                    robot.shooter.setPollenVelocity(1570);
+
+                    robot.shooter.setPollenVelocity(robot.shooter.getClosestVelocity());
                 }),
                 new Actions.RunnableAction(() ->
-                        Math.abs(1570 - robot.shooter.getPollenVelocity()) > 30),
+                        Math.abs(robot.shooter.getClosestVelocity() - robot.shooter.getPollenVelocity()) > 10),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(true);
                     robot.intake.intakeElements(1);
-                    robot.transfer.loadElements(.7);
+                    robot.transfer.loadElements(1);
                 }),
                 new SleepAction(feedSeconds),
                 // 4. shut everything off

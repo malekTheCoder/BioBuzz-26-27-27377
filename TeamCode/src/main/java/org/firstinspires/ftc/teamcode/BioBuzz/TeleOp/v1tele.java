@@ -16,13 +16,15 @@ import com.qualcomm.robotcore.hardware.Servo;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Robot;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
+import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
+
 
 @Config
 @TeleOp(name = "v1tele", group = "Main")
 public class v1tele extends LinearOpMode {
 
     // ---- Flywheel speeds in ticks/sec ----
-    public static double TOLERANCE_TPS = 30;
+    public static double TOLERANCE_TPS = 12.5;
     public static double MAX_TPS = 2000;
 
     // ---- Start spots when auto did NOT run (robot faces its own goal, like auto) ----
@@ -111,6 +113,8 @@ public class v1tele extends LinearOpMode {
 
         // ---- INIT: alliance starts as whatever auto picked; dpad can change it ----
         while (opModeInInit()) {
+
+
             if (gamepad1.dpad_left) Common.isRed = true;
             if (gamepad1.dpad_right) Common.isRed = false;
 
@@ -145,6 +149,9 @@ public class v1tele extends LinearOpMode {
         robot.centerTurret();
 
         while (opModeIsActive()) {
+
+            robot.shooter.setPollenVelocity(1480);
+
             // Alliance buttons during the match (they do NOT move the robot's position)
             if (gamepad1.dpad_left && !lastRed) {
                 robot.turret.setAlliance(true);
@@ -200,7 +207,10 @@ public class v1tele extends LinearOpMode {
             if (gamepad1.dpadDownWasPressed()) {
                 offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, 1560 + offset));
+
+            double bestVelocity = robot.shooter.getClosestVelocity();
+
+            target = Math.max(0, Math.min(MAX_TPS, bestVelocity + offset));
 
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(target);
@@ -209,7 +219,7 @@ public class v1tele extends LinearOpMode {
                     pollenGate.setPosition(pollenGATE_OPEN);
                     nectarGate.setPosition(nectarGATE_OPEN);
                     intake.setPower(1);
-                    loader.setPower(.7);
+                    loader.setPower(1);
                 }
             } else {
                 robot.shooter.setPollenVelocity(0);
@@ -240,6 +250,10 @@ public class v1tele extends LinearOpMode {
                             Math.max(Math.abs(fr), Math.abs(br))
                     )
             );
+
+            if (gamepad1.b) {
+                pose.setHeading(Math.toRadians(90));
+            }
 
             frontLeft.setPower(fl / max);
             backLeft.setPower(bl / max);

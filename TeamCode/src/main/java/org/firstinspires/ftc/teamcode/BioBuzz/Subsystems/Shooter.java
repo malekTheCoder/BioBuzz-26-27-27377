@@ -13,8 +13,8 @@ public class Shooter {
     private MotorEx nectarShooter;
     private MotorEx pollenShooter;
     // Tune these in FTC Dashboard
-    public static double kP = 20; // tune
-    public static double kI = 0.122;
+    public static double kP = 18; // tune
+    public static double kI = 0;
     public static double kD = 0;
     public static double kF = 12.2;
 
@@ -93,6 +93,38 @@ public class Shooter {
         } else {
             return 2100;
         }
+    }
+
+    public static double [][] SHOT_SPOTS = {
+        {55.5, 8.5, 1535},
+            {41.7, 11.8, 1570},
+            {72, 11, 1560},
+            {24.2, 12.8, 1575},
+            {41.4, 19, 1500},
+
+            {55.5, 135.5, 1530},
+            {41.7, 132.2, 1565},
+            {72, 133, 1555},
+            {24.2, 131.2, 1570},
+            {41.4, 125, 1495},
+    };
+
+    public static double getClosestVelocity() {
+        Pose pose = robot.drivetrain.getPose();
+        double x = pose.getX();
+        double y = pose.getY();
+
+        double bestDistance = Double.MAX_VALUE;
+        double bestVelocity = 0;
+
+        for (double[] spot : SHOT_SPOTS) {
+            double distance = Math.hypot(x - spot[0], y - spot[1]);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                bestVelocity = spot[2];
+            }
+        }
+        return bestVelocity;
     }
 
 

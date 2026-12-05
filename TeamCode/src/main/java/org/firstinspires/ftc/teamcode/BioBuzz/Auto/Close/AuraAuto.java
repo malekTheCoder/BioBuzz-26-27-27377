@@ -83,7 +83,7 @@ public class AuraAuto extends AbstractAuto {
                                 new InstantAction(() -> f.setMaxPower(.7)),
                                 RobotActions.gateClose()
                         ),
-                        RobotActions.intakeAction(1, 4)
+                        RobotActions.intakeAction(1, 10)
                 )
         );
         robot.actionScheduler.runBlocking();
