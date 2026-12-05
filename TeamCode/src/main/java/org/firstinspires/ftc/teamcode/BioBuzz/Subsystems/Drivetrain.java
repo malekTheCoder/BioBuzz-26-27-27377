@@ -44,6 +44,10 @@ public class Drivetrain {
 
     }
 
+    public void resetimu() {
+        imu.resetYaw();
+    }
+
 
     private static void setPowers(double frontLeftPower, double frontRightPower, double backLeftPower, double backRightPower) {
          double maxSpeed = 1.0;
