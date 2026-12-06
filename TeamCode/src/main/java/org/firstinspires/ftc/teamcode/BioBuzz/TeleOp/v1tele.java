@@ -15,6 +15,7 @@ import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
+import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Robot;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
@@ -42,8 +43,8 @@ public class v1tele extends LinearOpMode {
     public double target = 0;
     public double offset = 0;
 
-    private boolean gatePosition = false;
     private IMU imu;
+    private boolean gatePosition = false;
 
 
     // field direction (radians) that the stick's "forward" means right now
@@ -118,10 +119,15 @@ public class v1tele extends LinearOpMode {
         // ---- INIT: alliance starts as whatever auto picked; dpad can change it ----
         while (opModeInInit()) {
 
+            // Retrieve the IMU from the hardware map
             imu = hardwareMap.get(IMU.class, "imu");
-            imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
-                    RevHubOrientationOnRobot.LogoFacingDirection.UP,
-                    RevHubOrientationOnRobot.UsbFacingDirection.FORWARD)));
+            IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
+                    RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                    RevHubOrientationOnRobot.UsbFacingDirection.UP));
+            imu.initialize(parameters);
+
+
+            // relative to ziko
 
 
             if (gamepad1.dpad_left) Common.isRed = true;
@@ -196,24 +202,28 @@ public class v1tele extends LinearOpMode {
             double x = gamepad1.left_stick_x;
             double rx = gamepad1.right_stick_x;
 
-            // FIELD CENTRIC backup fix:
-            // point the robot straight AWAY from you, then press OPTIONS
-            if (gamepad1.options) {
-                driverForward = heading;
-            }
 
-            // FIELD CENTRIC: turn the stick direction by the robot's field heading
-            double angle = Math.atan2(y, x) - heading + driverForward;
-            double power = Math.hypot(x, y);
-            y = power * Math.sin(angle); // new forward
-            x = power * Math.cos(angle); // new strafe
+            double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
+            double rotX = x * Math.cos(-botHeading) - y * Math.sin(-botHeading);
+            double rotY = x * Math.sin(-botHeading) + y * Math.cos(-botHeading);
 
+            double denominator = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(rx), 1);
+            double frontLeftPower = (rotY + rotX + rx) / denominator;
+            double backLeftPower = (rotY - rotX + rx) / denominator;
+            double frontRightPower = (rotY - rotX - rx) / denominator;
+            double backRightPower = (rotY + rotX - rx) / denominator;
             double pollenVelo = pollenShooter.getVelocity();
 
-            if (gamepad2.right_bumper) {
+            rotX = rotX * 1.1;
+
+
+            if (gamepad2.options) {
+                imu.resetYaw();
+            }
+            if (gamepad2.rightBumperWasPressed()) {
                 offset += 5;
             }
-            if (gamepad2.left_bumper) {
+            if (gamepad2.leftBumperWasPressed()) {
                 offset -= 5;
             }
 
@@ -234,14 +244,11 @@ public class v1tele extends LinearOpMode {
                 robot.drivetrain.setPose(new Pose(134, p.getY(), p.getHeading()));
             }
 
-            if (gamepad2.b) {
-                Pose p = robot.drivetrain.getPose();
-                robot.drivetrain.setPose(new Pose(p.getX(), p.getY(), Math.toRadians(90)));
-            }
+
             if (gamepad2.y) {
                 robot.turret.setManualAngles(0, 0);
             }
-
+            // reset turret manual
 
 
             double bestVelocity = robot.shooter.getClosestVelocity();
@@ -277,26 +284,11 @@ public class v1tele extends LinearOpMode {
                 intake.setPower(-1);
             }
 
-            double fl = y + x + rx;
-            double bl = y - x + rx;
-            double fr = y - x - rx;
-            double br = y + x - rx;
 
-            double max = Math.max(
-                    1.0,
-                    Math.max(
-                            Math.max(Math.abs(fl), Math.abs(bl)),
-                            Math.max(Math.abs(fr), Math.abs(br))
-                    )
-            );
-
-
-
-
-            frontLeft.setPower(fl / max);
-            backLeft.setPower(bl / max);
-            frontRight.setPower(fr / max);
-            backRight.setPower(br / max);
+            frontLeft.setPower(frontLeftPower);
+            backLeft.setPower(backLeftPower);
+            frontRight.setPower(frontRightPower);
+            backRight.setPower(backRightPower);
 
             boolean atSpeed = Math.abs(target - pollenVelo) < TOLERANCE_TPS;
 
