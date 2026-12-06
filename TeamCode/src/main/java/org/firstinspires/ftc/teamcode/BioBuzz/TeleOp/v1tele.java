@@ -19,7 +19,6 @@ import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Robot;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
-import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 
 
 @Config
@@ -199,15 +198,10 @@ public class v1tele extends LinearOpMode {
 
 
 
-            if (gamepad2.options) {
-                imu.resetYaw();
-            }
-
 
             double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
             double rotX = x * Math.cos(-botHeading) - y * Math.sin(-botHeading);
             double rotY = x * Math.sin(-botHeading) + y * Math.cos(-botHeading);
-            rotX = rotX * 1.1;
 
 
             double denominator = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(rx), 1);
@@ -244,10 +238,9 @@ public class v1tele extends LinearOpMode {
             }
 
 
-            if (gamepad2.y) {
-                robot.turret.setManualAngles(0, 0);
+            if (gamepad1.y) {
+                imu.resetYaw();
             }
-            // reset turret manual
 
 
             double bestVelocity = robot.shooter.getClosestVelocity();
@@ -269,7 +262,6 @@ public class v1tele extends LinearOpMode {
                 nectarGate.setPosition(nectarGATE_CLOSED);
                 intake.setPower(0);
                 loader.setPower(0);
-                robot.shooter.setPollenVelocity(600);
 
 
             }
