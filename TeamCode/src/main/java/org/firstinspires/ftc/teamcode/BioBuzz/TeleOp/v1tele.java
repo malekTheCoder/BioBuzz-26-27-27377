@@ -208,22 +208,32 @@ public class v1tele extends LinearOpMode {
                 offset -= 5;
             }
 
-            if (gamepad1.dpad_down) {
+            if (gamepad2.dpad_down) {
                 Pose p = robot.drivetrain.getPose();
                 robot.drivetrain.setPose(new Pose(p.getX(), 8.5, p.getHeading()));
             }
-            if (gamepad1.dpad_up) {
+            if (gamepad2.dpad_up) {
                 Pose p = robot.drivetrain.getPose();
                 robot.drivetrain.setPose(new Pose(p.getX(), 130.5, p.getHeading()));
             }
-            if (gamepad1.dpad_left) {
+            if (gamepad2.dpad_left) {
                 Pose p = robot.drivetrain.getPose();
                 robot.drivetrain.setPose(new Pose(9.7, p.getY(), p.getHeading()));
             }
-            if (gamepad1.dpad_up) {
+            if (gamepad2.dpad_up) {
                 Pose p = robot.drivetrain.getPose();
                 robot.drivetrain.setPose(new Pose(134, p.getY(), p.getHeading()));
             }
+
+            if (gamepad2.b) {
+                pose.setHeading(Math.toRadians(90));
+            }
+            if (gamepad2.y) {
+                robot.turret.setManualAngles(0, 0);
+            }
+
+
+
             double bestVelocity = robot.shooter.getClosestVelocity();
 
             target = Math.max(0, Math.min(MAX_TPS, bestVelocity + offset));
@@ -243,6 +253,9 @@ public class v1tele extends LinearOpMode {
                 nectarGate.setPosition(nectarGATE_CLOSED);
                 intake.setPower(0);
                 loader.setPower(0);
+                robot.shooter.setPollenVelocity(600);
+
+
             }
 
             if (gamepad1.right_bumper) {
@@ -267,9 +280,8 @@ public class v1tele extends LinearOpMode {
                     )
             );
 
-            if (gamepad1.b) {
-                pose.setHeading(Math.toRadians(90));
-            }
+
+
 
             frontLeft.setPower(fl / max);
             backLeft.setPower(bl / max);
