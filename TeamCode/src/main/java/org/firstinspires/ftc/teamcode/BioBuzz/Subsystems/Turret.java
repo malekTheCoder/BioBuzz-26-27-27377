@@ -23,9 +23,9 @@ public class Turret extends Subsystem<Turret.TurretStates> {
     private static final double[] PREVIOUS_TRAVEL_DEGREES = {360, 75, 100, 90, 97.5};
 
     public static final String LEFT_SERVO_NAME = "leftTurretServo";
-    public static double LEFT_MAX_CLOCKWISE_DEGREES = 20;
-    public static double LEFT_MAX_COUNTERCLOCKWISE_DEGREES = 20;
-    public static double SERVO_TRAVEL_DEGREES = 360;
+    public static double LEFT_MAX_CLOCKWISE_DEGREES = 80;
+    public static double LEFT_MAX_COUNTERCLOCKWISE_DEGREES = 80;
+    public static double SERVO_TRAVEL_DEGREES = 170;
     public static double SERVO_FORWARD_POSITION = 0.5;
     public static boolean LEFT_SERVO_REVERSED = false;
     public static boolean LEFT_AIM_REVERSED = false;

@@ -45,9 +45,10 @@ public class AuraAuto extends AbstractAuto {
     protected void onRun() {
         preload();
         intake();
-        shoot2();
-        intake3();
-        shoot3();
+        endDelay(3.5);
+        //shoot2();
+        //intake3();
+        //shoot3();
 
     }
 
@@ -62,11 +63,15 @@ public class AuraAuto extends AbstractAuto {
                                         new FollowPathAction(f, path.preload, true)
                                 ),
                                 new ParallelAction(
-                                        RobotActions.shootAction(3)
+                                        //RobotActions.shootAction(3)
                                 )
                         )
                 )
         );
+        robot.actionScheduler.runBlocking();
+    }
+    private void endDelay(double seconds) {
+        robot.actionScheduler.addAction(new SleepAction(seconds));
         robot.actionScheduler.runBlocking();
     }
 
@@ -74,16 +79,14 @@ public class AuraAuto extends AbstractAuto {
         robot.actionScheduler.addAction(
                 new SequentialAction(
                         new ParallelAction(
-                                new Actions.CallbackAction(
-                                        RobotActions.intakeAction(
-                                                .5 ,4),
-                                        path.intake, 0.01, 0, f, "intaking"
-                                ),
+//                                new Actions.CallbackAction(
+//                                        RobotActions.intakeAction(.5 ,4),path.intake, 0.01, 0, f, "intaking"
+//                                ),
                                 new FollowPathAction(f, path.intake, true),
                                 new InstantAction(() -> f.setMaxPower(.7)),
                                 RobotActions.gateClose()
-                        ),
-                        RobotActions.intakeAction(1, 10)
+                        )
+                        //RobotActions.intakeAction(1, 10)
                 )
         );
         robot.actionScheduler.runBlocking();

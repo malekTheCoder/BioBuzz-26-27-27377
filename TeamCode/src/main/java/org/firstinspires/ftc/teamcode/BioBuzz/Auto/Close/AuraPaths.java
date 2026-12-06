@@ -13,7 +13,7 @@ public class AuraPaths {
     public PathChain preload;
 
     public PathChain intake;
-
+    public PathChain fakeIntake;
     public PathChain shoot2;
 
     public PathChain intake3;
@@ -33,6 +33,7 @@ public class AuraPaths {
     public static Pose CP_INTAKE = new Pose (35, 50.5);
     // Path 3
     public static Pose P_INTAKE = new Pose(11.0, 11.0); // front stops 3" from the edge (was 0"), still reaches all 4 balls
+    public static Pose P_FAKEINTAKE = new Pose(24, 30); // front stops 3" from the edge (was 0"), still reaches all 4 balls
 
     public static Pose CP_SHOOT2 = new Pose (16, 78);
 
@@ -75,6 +76,7 @@ public class AuraPaths {
 
         CP_INTAKE = rotatePose(CP_INTAKE);
 
+        P_FAKEINTAKE = rotatePose(P_FAKEINTAKE);
         P_INTAKE = rotatePose(P_INTAKE);
 
         CP_SHOOT2 = rotatePose(CP_SHOOT2);
@@ -112,6 +114,10 @@ public class AuraPaths {
         // ---------- Path 2 ----------
         intake = f.pathBuilder()
                 .addPath(new BezierCurve(P_SHOOT, CP_INTAKE, P_INTAKE))
+                .setLinearHeadingInterpolation(H_90, H_270)
+                .build();
+        fakeIntake = f.pathBuilder()
+                .addPath(new BezierCurve(P_SHOOT, CP_INTAKE, P_FAKEINTAKE))
                 .setLinearHeadingInterpolation(H_90, H_270)
                 .build();
 
