@@ -6,11 +6,13 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.geometry.Pose;
+import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
+import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
@@ -41,6 +43,8 @@ public class v1tele extends LinearOpMode {
     public double offset = 0;
 
     private boolean gatePosition = false;
+    private IMU imu;
+
 
     // field direction (radians) that the stick's "forward" means right now
     private double driverForward = 0;
@@ -113,6 +117,11 @@ public class v1tele extends LinearOpMode {
 
         // ---- INIT: alliance starts as whatever auto picked; dpad can change it ----
         while (opModeInInit()) {
+
+            imu = hardwareMap.get(IMU.class, "imu");
+            imu.initialize(new IMU.Parameters(new RevHubOrientationOnRobot(
+                    RevHubOrientationOnRobot.LogoFacingDirection.UP,
+                    RevHubOrientationOnRobot.UsbFacingDirection.FORWARD)));
 
 
             if (gamepad1.dpad_left) Common.isRed = true;
@@ -201,10 +210,10 @@ public class v1tele extends LinearOpMode {
 
             double pollenVelo = pollenShooter.getVelocity();
 
-            if (gamepad2.dpadUpWasPressed()) {
+            if (gamepad2.right_bumper) {
                 offset += 5;
             }
-            if (gamepad2.dpadDownWasPressed()) {
+            if (gamepad2.left_bumper) {
                 offset -= 5;
             }
 
@@ -220,13 +229,14 @@ public class v1tele extends LinearOpMode {
                 Pose p = robot.drivetrain.getPose();
                 robot.drivetrain.setPose(new Pose(9.7, p.getY(), p.getHeading()));
             }
-            if (gamepad2.dpad_up) {
+            if (gamepad2.dpad_right) {
                 Pose p = robot.drivetrain.getPose();
                 robot.drivetrain.setPose(new Pose(134, p.getY(), p.getHeading()));
             }
 
             if (gamepad2.b) {
-                pose.setHeading(Math.toRadians(90));
+                Pose p = robot.drivetrain.getPose();
+                robot.drivetrain.setPose(new Pose(p.getX(), p.getY(), Math.toRadians(90)));
             }
             if (gamepad2.y) {
                 robot.turret.setManualAngles(0, 0);
