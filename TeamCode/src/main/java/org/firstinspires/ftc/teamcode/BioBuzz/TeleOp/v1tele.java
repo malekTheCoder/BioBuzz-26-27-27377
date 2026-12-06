@@ -34,9 +34,6 @@ public class v1tele extends LinearOpMode {
     public static double RED_START_X = 55.5, RED_START_Y = 8.5, RED_START_HEADING_DEGREES = 90;
     public static double BLUE_START_X = 86.5, BLUE_START_Y = 130.5, BLUE_START_HEADING_DEGREES = 270;
 
-    // ---- FIELD CENTRIC: field direction that is "away from the driver" ----
-    // Red driver stands on the red-goal side (left), so away = 0 deg.
-    // Blue driver stands on the blue-goal side (right), so away = 180 deg.
     public static double RED_DRIVER_FORWARD_DEGREES = 0;
     public static double BLUE_DRIVER_FORWARD_DEGREES = 180;
 
@@ -48,7 +45,6 @@ public class v1tele extends LinearOpMode {
 
 
     // field direction (radians) that the stick's "forward" means right now
-    private double driverForward = 0;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -113,6 +109,13 @@ public class v1tele extends LinearOpMode {
         boolean lastRed = false;
         boolean lastBlue = false;
 
+        imu = hardwareMap.get(IMU.class, "imu");
+        IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
+                RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
+                RevHubOrientationOnRobot.UsbFacingDirection.UP));
+        imu.initialize(parameters);
+
+
         // Did auto just run? (auto saves where it ended)
         boolean autoRan = Common.AUTO_END_POSE.getX() != 0 || Common.AUTO_END_POSE.getY() != 0;
 
@@ -120,11 +123,6 @@ public class v1tele extends LinearOpMode {
         while (opModeInInit()) {
 
             // Retrieve the IMU from the hardware map
-            imu = hardwareMap.get(IMU.class, "imu");
-            IMU.Parameters parameters = new IMU.Parameters(new RevHubOrientationOnRobot(
-                    RevHubOrientationOnRobot.LogoFacingDirection.LEFT,
-                    RevHubOrientationOnRobot.UsbFacingDirection.UP));
-            imu.initialize(parameters);
 
 
             // relative to ziko
@@ -158,8 +156,7 @@ public class v1tele extends LinearOpMode {
 
         // Turret and driving use the SAME alliance
         robot.turret.setAlliance(Common.isRed);
-        driverForward = Math.toRadians(Common.isRed
-                ? RED_DRIVER_FORWARD_DEGREES : BLUE_DRIVER_FORWARD_DEGREES);
+
 
         robot.centerTurret();
 
@@ -170,11 +167,9 @@ public class v1tele extends LinearOpMode {
             // Alliance buttons during the match (they do NOT move the robot's position)
             if (gamepad1.dpad_left && !lastRed) {
                 robot.turret.setAlliance(true);
-                driverForward = Math.toRadians(RED_DRIVER_FORWARD_DEGREES);
             }
             if (gamepad1.dpad_right && !lastBlue) {
                 robot.turret.setAlliance(false);
-                driverForward = Math.toRadians(BLUE_DRIVER_FORWARD_DEGREES);
             }
 
             if (gamepad1.b && !lastTurretB) {
@@ -203,23 +198,27 @@ public class v1tele extends LinearOpMode {
             double rx = gamepad1.right_stick_x;
 
 
+
+            if (gamepad2.options) {
+                imu.resetYaw();
+            }
+
+
             double botHeading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
             double rotX = x * Math.cos(-botHeading) - y * Math.sin(-botHeading);
             double rotY = x * Math.sin(-botHeading) + y * Math.cos(-botHeading);
+            rotX = rotX * 1.1;
+
 
             double denominator = Math.max(Math.abs(rotY) + Math.abs(rotX) + Math.abs(rx), 1);
+
             double frontLeftPower = (rotY + rotX + rx) / denominator;
             double backLeftPower = (rotY - rotX + rx) / denominator;
             double frontRightPower = (rotY - rotX - rx) / denominator;
             double backRightPower = (rotY + rotX - rx) / denominator;
             double pollenVelo = pollenShooter.getVelocity();
 
-            rotX = rotX * 1.1;
 
-
-            if (gamepad2.options) {
-                imu.resetYaw();
-            }
             if (gamepad2.rightBumperWasPressed()) {
                 offset += 5;
             }
@@ -296,10 +295,10 @@ public class v1tele extends LinearOpMode {
 
             // ---- Telemetry ----
             telemetry.addData("Alliance", Common.isRed ? "RED" : "BLUE");
-            telemetry.addData("Driver forward (deg)", "%.0f", Math.toDegrees(driverForward));
             telemetry.addData(" total target", target);
             telemetry.addData("Pollen velocity", pollenShooter.getVelocity());
             telemetry.addData("At speed", atSpeed);
+            telemetry.addData("IMU heading (deg)", "%.1f", Math.toDegrees(botHeading));
             telemetry.addData("status of gate", gatePosition);
             telemetry.addData("gate position", nectarGate.getPosition());
             telemetry.addData("distance in inches", distance * .0254);
