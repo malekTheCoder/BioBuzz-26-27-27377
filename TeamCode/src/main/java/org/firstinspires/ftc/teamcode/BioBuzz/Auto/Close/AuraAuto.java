@@ -17,7 +17,7 @@ import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.FollowPathAction;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 
-@Autonomous (name = "AuroAuto")
+@Autonomous (name = "FullAuto")
 public class AuraAuto extends AbstractAuto {
     private Follower f;
     private AuraPaths path;
@@ -44,11 +44,12 @@ public class AuraAuto extends AbstractAuto {
     @Override
     protected void onRun() {
         preload();
-        intake();
+//        intake();
+//        shoot2();
+//        //intake3();
+//        //shoot3();
         endDelay(3.5);
-        //shoot2();
-        //intake3();
-        //shoot3();
+
 
     }
 
@@ -60,10 +61,10 @@ public class AuraAuto extends AbstractAuto {
                                 new ParallelAction(
                                         new InstantAction(() -> f.setMaxPower(.5)),
                                         RobotActions.startTurretTracking(),
-                                        new FollowPathAction(f, path.preload, true)
+                                        new FollowPathAction(f, path.leave, true)
                                 ),
                                 new ParallelAction(
-                                        //RobotActions.shootAction(3)
+                                        RobotActions.shootAction(3)
                                 )
                         )
                 )
@@ -79,14 +80,14 @@ public class AuraAuto extends AbstractAuto {
         robot.actionScheduler.addAction(
                 new SequentialAction(
                         new ParallelAction(
-//                                new Actions.CallbackAction(
-//                                        RobotActions.intakeAction(.5 ,4),path.intake, 0.01, 0, f, "intaking"
-//                                ),
+                                new Actions.CallbackAction(
+                                        RobotActions.intakeAction(.5 ,4),path.intake, 0.01, 0, f, "intaking"
+                                ),
                                 new FollowPathAction(f, path.intake, true),
                                 new InstantAction(() -> f.setMaxPower(.7)),
                                 RobotActions.gateClose()
-                        )
-                        //RobotActions.intakeAction(1, 10)
+                        ),
+                        RobotActions.intakeAction(1, 6)
                 )
         );
         robot.actionScheduler.runBlocking();

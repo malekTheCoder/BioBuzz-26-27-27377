@@ -35,6 +35,10 @@ public class v1tele extends LinearOpMode {
 
     public static double RED_DRIVER_FORWARD_DEGREES = 0;
     public static double BLUE_DRIVER_FORWARD_DEGREES = 180;
+    public static double loaderShooter = 2800;
+
+    public static double intakeVelo = 2600;
+
 
     public double target = 0;
     public double offset = 0;
@@ -61,9 +65,11 @@ public class v1tele extends LinearOpMode {
         DcMotor backRight = hardwareMap.dcMotor.get("back_right");
 
         DcMotor intake = hardwareMap.dcMotor.get("intake");
-        DcMotor loader = hardwareMap.dcMotor.get("transfer");
+        DcMotorEx loader = hardwareMap.get(DcMotorEx.class, "transfer");
 
-        loader.setDirection(DcMotorSimple.Direction.REVERSE);
+        loader.setDirection(DcMotorEx.Direction.REVERSE);
+        loader.setMode(DcMotor.RunMode.STOP_AND_RESET_ENCODER);
+
         intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
         // Flywheel motors
@@ -121,6 +127,8 @@ public class v1tele extends LinearOpMode {
         // ---- INIT: alliance starts as whatever auto picked; dpad can change it ----
         while (opModeInInit()) {
 
+
+
             // Retrieve the IMU from the hardware map
 
 
@@ -160,6 +168,7 @@ public class v1tele extends LinearOpMode {
         robot.centerTurret();
 
         while (opModeIsActive()) {
+
 
             //robot.shooter.setPollenVelocity(1480);
 
@@ -238,7 +247,7 @@ public class v1tele extends LinearOpMode {
             }
 
 
-            if (gamepad1.y) {
+            if (gamepad2.y) {
                 imu.resetYaw();
             }
 
@@ -247,6 +256,7 @@ public class v1tele extends LinearOpMode {
 
             target = Math.max(0, Math.min(MAX_TPS, bestVelocity + offset));
 
+
             if (gamepad1.left_bumper) {
                 robot.shooter.setPollenVelocity(target);
 
@@ -254,21 +264,24 @@ public class v1tele extends LinearOpMode {
                     pollenGate.setPosition(pollenGATE_OPEN);
                     nectarGate.setPosition(nectarGATE_OPEN);
                     intake.setPower(1);
-                    loader.setPower(1);
+//                    loader.setPower(1);
+                    loader.setVelocity(loaderShooter);
                 }
             } else {
                 robot.shooter.setPollenVelocity(0);
                 pollenGate.setPosition(pollenGATE_CLOSED);
                 nectarGate.setPosition(nectarGATE_CLOSED);
                 intake.setPower(0);
-                loader.setPower(0);
+                loader.setVelocity(0);
+
 
 
             }
 
             if (gamepad1.right_bumper) {
                 intake.setPower(1);
-                loader.setPower(1);
+//                loader.setPower(1);
+                loader.setVelocity(intakeVelo);
             }
 
             if (gamepad1.left_trigger > .1) {
