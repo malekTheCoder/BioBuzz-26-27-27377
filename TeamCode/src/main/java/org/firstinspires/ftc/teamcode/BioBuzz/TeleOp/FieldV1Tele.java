@@ -6,59 +6,44 @@ import com.acmerobotics.dashboard.FtcDashboard;
 import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.pedropathing.geometry.Pose;
-import com.qualcomm.hardware.rev.RevHubOrientationOnRobot;
 import com.qualcomm.robotcore.eventloop.opmode.LinearOpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
-import com.qualcomm.robotcore.hardware.IMU;
 import com.qualcomm.robotcore.hardware.Servo;
 
-import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Robot;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
+import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 
 
 @Config
-@TeleOp(name = "FieldV1Tele", group = "Main")
+@TeleOp(name = "goy1tele", group = "Main")
 public class FieldV1Tele extends LinearOpMode {
 
     // ---- Flywheel speeds in ticks/sec ----
-    public static double TOLERANCE_TPS = 30;
+    public static double TOLERANCE_TPS = 12.5;
     public static double MAX_TPS = 2000;
 
-    public static double START_X = 55.5, START_Y = 8.5, START_HEADING_DEGREES = 90;
+    // ---- Start spots when auto did NOT run (robot faces its own goal, like auto) ----
+    public static double RED_START_X = 55.5, RED_START_Y = 8.5, RED_START_HEADING_DEGREES = 90;
+    public static double BLUE_START_X = 86.5, BLUE_START_Y = 133, BLUE_START_HEADING_DEGREES = 270;
 
-    // ---- Field-centric heading source ----
-    // true  = use the Pinpoint heading (same one Pedro uses, no hub orientation needed)
-    // false = use the Control Hub IMU (needs the correct Logo/USB orientation below)
-    public static boolean USE_PINPOINT_HEADING = true;
-    // flip this if forward/strafe go the wrong way after the robot has turned
-    public static boolean INVERT_HEADING = false;
-    // Where the driver stands compared to the direction the robot faces at START.
-    //   90 = driver stands on the robot's RIGHT side at start (driver's forward = robot's left)
-    //  -90 = driver stands on the robot's LEFT side at start
-    //    0 = driver stands behind the robot at start
-    // Picked automatically from the alliance (D-pad left = red, D-pad right = blue).
-    public static double RED_DRIVER_OFFSET_DEGREES = 90;
-    public static double BLUE_DRIVER_OFFSET_DEGREES = -90;
-
-    private IMU imu;
+    // ---- FIELD CENTRIC: field direction that is "away from the driver" ----
+    // Red driver stands on the red-goal side (left), so away = 0 deg.
+    // Blue driver stands on the blue-goal side (right), so away = 180 deg.
+    public static double RED_DRIVER_FORWARD_DEGREES = 0;
+    public static double BLUE_DRIVER_FORWARD_DEGREES = 180;
 
     public double target = 0;
-
-    public static double goal = 1560;
-
     public double offset = 0;
 
     private boolean gatePosition = false;
 
-    // Pinpoint heading (radians) that counts as "forward" for the driver
-    private double headingZero = 0;
-    // true after OPTIONS/BACK: robot was pointed away from the driver, so no side offset needed
-    private boolean headingManuallyReset = false;
+    // field direction (radians) that the stick's "forward" means right now
+    private double driverForward = 0;
 
     @Override
     public void runOpMode() throws InterruptedException {
@@ -78,17 +63,12 @@ public class FieldV1Tele extends LinearOpMode {
         DcMotor intake = hardwareMap.dcMotor.get("intake");
         DcMotor loader = hardwareMap.dcMotor.get("transfer");
 
-        // Flywheel motors
         loader.setDirection(DcMotorSimple.Direction.REVERSE);
         intake.setDirection(DcMotorSimple.Direction.REVERSE);
 
-        DcMotorEx pollenShooter = hardwareMap.get(
-                DcMotorEx.class, "pollenShooter"
-        );
-
-        DcMotorEx nectarShooter = hardwareMap.get(
-                DcMotorEx.class, "nectarShooter"
-        );
+        // Flywheel motors
+        DcMotorEx pollenShooter = hardwareMap.get(DcMotorEx.class, "pollenShooter");
+        DcMotorEx nectarShooter = hardwareMap.get(DcMotorEx.class, "nectarShooter");
 
         pollenShooter.setDirection(DcMotorSimple.Direction.REVERSE);
         nectarShooter.setDirection(DcMotorSimple.Direction.FORWARD);
@@ -102,19 +82,8 @@ public class FieldV1Tele extends LinearOpMode {
         pollenShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
         nectarShooter.setMode(DcMotor.RunMode.RUN_WITHOUT_ENCODER);
 
-        imu = hardwareMap.get(IMU.class, "imu");
-
         frontLeft.setDirection(DcMotorSimple.Direction.REVERSE);
         backLeft.setDirection(DcMotorSimple.Direction.REVERSE);
-
-        IMU.Parameters parameters = new IMU.Parameters(
-                new RevHubOrientationOnRobot(
-                        RevHubOrientationOnRobot.LogoFacingDirection.DOWN,
-                        RevHubOrientationOnRobot.UsbFacingDirection.FORWARD
-                )
-        );
-
-        imu.initialize(parameters);
 
         // Gate servos
         Servo pollenGate = hardwareMap.get(Servo.class, "pollen_gate");
@@ -133,32 +102,64 @@ public class FieldV1Tele extends LinearOpMode {
 
         robot = new Robot(hardwareMap);
 
-        Pose startingPose = Common.AUTO_END_POSE;
-        if (startingPose.getX() == 0 && startingPose.getY() == 0) {
-            startingPose = new Pose(START_X, START_Y, Math.toRadians(START_HEADING_DEGREES));
-        }
-        robot.drivetrain.setStartingPose(startingPose);
-
         boolean lastTurretA = false;
         boolean lastTurretB = false;
         boolean lastTurretX = false;
         boolean lastRed = false;
         boolean lastBlue = false;
 
-        waitForStart();
+        // Did auto just run? (auto saves where it ended)
+        boolean autoRan = Common.AUTO_END_POSE.getX() != 0 || Common.AUTO_END_POSE.getY() != 0;
+
+        // ---- INIT: alliance starts as whatever auto picked; dpad can change it ----
+        while (opModeInInit()) {
+
+
+            if (gamepad1.dpad_left) Common.isRed = true;
+            if (gamepad1.dpad_right) Common.isRed = false;
+
+            telemetry.addData("Alliance", Common.isRed ? "RED" : "BLUE");
+            telemetry.addData("Start position from", autoRan ? "AUTO end" : "alliance start spot");
+            telemetry.addLine("dpad_left = RED, dpad_right = BLUE, then press START");
+            telemetry.update();
+        }
 
         if (isStopRequested()) return;
 
-        // Robot's current facing direction becomes "forward" for field-centric driving
-        imu.resetYaw();
-        robot.run();
-        headingZero = robot.drivetrain.getPose().getHeading();
+        // ---- START: tell the robot where it is ----
+        Pose startingPose;
+        if (autoRan) {
+            startingPose = Common.AUTO_END_POSE;
+        } else if (Common.isRed) {
+            startingPose = new Pose(RED_START_X, RED_START_Y,
+                    Math.toRadians(RED_START_HEADING_DEGREES));
+        } else {
+            startingPose = new Pose(BLUE_START_X, BLUE_START_Y,
+                    Math.toRadians(BLUE_START_HEADING_DEGREES));
+        }
+        robot.drivetrain.setPose(startingPose);
+        // use the auto pose only once, so an old one isn't reused next time
+        Common.AUTO_END_POSE = new Pose(0, 0, 0);
+
+        // Turret and driving use the SAME alliance
+        robot.turret.setAlliance(Common.isRed);
+        driverForward = Math.toRadians(Common.isRed
+                ? RED_DRIVER_FORWARD_DEGREES : BLUE_DRIVER_FORWARD_DEGREES);
 
         robot.centerTurret();
 
         while (opModeIsActive()) {
-            if (gamepad1.dpad_left && !lastRed) robot.turret.setAlliance(true);
-            if (gamepad1.dpad_right && !lastBlue) robot.turret.setAlliance(false);
+
+
+            // Alliance buttons during the match (they do NOT move the robot's position)
+            if (gamepad1.dpad_left && !lastRed) {
+                robot.turret.setAlliance(true);
+                driverForward = Math.toRadians(RED_DRIVER_FORWARD_DEGREES);
+            }
+            if (gamepad1.dpad_right && !lastBlue) {
+                robot.turret.setAlliance(false);
+                driverForward = Math.toRadians(BLUE_DRIVER_FORWARD_DEGREES);
+            }
 
             if (gamepad1.b && !lastTurretB) {
                 robot.stowTurret();
@@ -174,26 +175,30 @@ public class FieldV1Tele extends LinearOpMode {
             lastRed = gamepad1.dpad_left;
             lastBlue = gamepad1.dpad_right;
 
-            robot.run(); // also updates the Pinpoint pose
+            robot.run(); // updates odometry (robot position + heading)
             robot.shooter.updatePIDF();
 
             Pose pose = robot.drivetrain.getPose();
-
-            // ---- Re-zero field-centric heading ----
-            // Point the robot straight AWAY from the driver, then press OPTIONS/BACK.
-            if (gamepad1.options || gamepad1.back) {
-                imu.resetYaw();
-                headingZero = pose.getHeading();
-                headingManuallyReset = true;
-            }
+            double heading = pose.getHeading(); // real field heading from odometry
 
             // ---- Drive inputs ----
-            double y = -gamepad1.left_stick_y; // forward (field)
-            double x = gamepad1.left_stick_x;  // strafe  (field)
-            double rx = gamepad1.right_stick_x; // rotate
+            double y = -gamepad1.left_stick_y;
+            double x = gamepad1.left_stick_x;
+            double rx = gamepad1.right_stick_x;
+
+            // FIELD CENTRIC backup fix:
+            // point the robot straight AWAY from you, then press OPTIONS
+            if (gamepad1.options) {
+                driverForward = heading;
+            }
+
+            // FIELD CENTRIC: turn the stick direction by the robot's field heading
+            double angle = Math.atan2(y, x) - heading + driverForward;
+            double power = Math.hypot(x, y);
+            y = power * Math.sin(angle); // new forward
+            x = power * Math.cos(angle); // new strafe
 
             double pollenVelo = pollenShooter.getVelocity();
-            double nectarVelo = nectarShooter.getVelocity();
 
             if (gamepad1.dpadUpWasPressed()) {
                 offset += 5;
@@ -201,16 +206,19 @@ public class FieldV1Tele extends LinearOpMode {
             if (gamepad1.dpadDownWasPressed()) {
                 offset -= 5;
             }
-            target = Math.max(0, Math.min(MAX_TPS, goal));
+
+            double bestVelocity = robot.shooter.getClosestVelocity();
+
+            target = Math.max(0, Math.min(MAX_TPS, bestVelocity + offset));
 
             if (gamepad1.left_bumper) {
-                robot.shooter.setPollenVelocity(goal);
+                robot.shooter.setPollenVelocity(target);
 
                 if (Math.abs(target - pollenVelo) < TOLERANCE_TPS) {
                     pollenGate.setPosition(pollenGATE_OPEN);
                     nectarGate.setPosition(nectarGATE_OPEN);
                     intake.setPower(1);
-                    loader.setPower(.7);
+                    loader.setPower(1);
                 }
             } else {
                 robot.shooter.setPollenVelocity(0);
@@ -229,28 +237,10 @@ public class FieldV1Tele extends LinearOpMode {
                 intake.setPower(-1);
             }
 
-            // ---- Field-centric drive ----
-            // rotate the stick vector by the negative of the robot's heading
-            double heading;
-            if (USE_PINPOINT_HEADING) {
-                heading = pose.getHeading() - headingZero;
-            } else {
-                heading = imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.RADIANS);
-            }
-            if (INVERT_HEADING) heading = -heading;
-            // robot starts facing the goals, but the driver stands on the side,
-            // and which side depends on the alliance
-            double driverOffset = headingManuallyReset ? 0 : Math.toRadians(
-                    Common.isRed ? RED_DRIVER_OFFSET_DEGREES : BLUE_DRIVER_OFFSET_DEGREES);
-            heading -= driverOffset; // make "forward" = away from the driver
-
-            double rotX = x * Math.cos(-heading) - y * Math.sin(-heading); // robot strafe
-            double rotY = x * Math.sin(-heading) + y * Math.cos(-heading); // robot forward
-
-            double fl = rotY + rotX + rx;
-            double bl = rotY - rotX + rx;
-            double fr = rotY - rotX - rx;
-            double br = rotY + rotX - rx;
+            double fl = y + x + rx;
+            double bl = y - x + rx;
+            double fr = y - x - rx;
+            double br = y + x - rx;
 
             double max = Math.max(
                     1.0,
@@ -259,6 +249,10 @@ public class FieldV1Tele extends LinearOpMode {
                             Math.max(Math.abs(fr), Math.abs(br))
                     )
             );
+
+            if (gamepad1.b) {
+                pose.setHeading(Math.toRadians(90));
+            }
 
             frontLeft.setPower(fl / max);
             backLeft.setPower(bl / max);
@@ -270,27 +264,18 @@ public class FieldV1Tele extends LinearOpMode {
             double distance = RobotActions.getDistanceToGoal();
 
             // ---- Telemetry ----
-            telemetry.addData("Alliance / driver offset", "%s / %.0f deg",
-                    Common.isRed ? "RED" : "BLUE", Math.toDegrees(driverOffset));
-            telemetry.addData("Field heading (deg)", "%.1f", Math.toDegrees(heading));
-            telemetry.addData("Pinpoint heading (deg)", "%.1f",
-                    Math.toDegrees(pose.getHeading() - headingZero));
-            telemetry.addData("Hub IMU heading (deg)", "%.1f",
-                    imu.getRobotYawPitchRollAngles().getYaw(AngleUnit.DEGREES));
-            telemetry.addData("rx", rx);
-            telemetry.addData("y", y);
+            telemetry.addData("Alliance", Common.isRed ? "RED" : "BLUE");
+            telemetry.addData("Driver forward (deg)", "%.0f", Math.toDegrees(driverForward));
             telemetry.addData(" total target", target);
             telemetry.addData("Pollen velocity", pollenShooter.getVelocity());
-            telemetry.addData("Pollen Fake velocity", pollenShooter.getVelocity() * 3.1);
-
             telemetry.addData("At speed", atSpeed);
             telemetry.addData("status of gate", gatePosition);
             telemetry.addData("gate position", nectarGate.getPosition());
             telemetry.addData("distance in inches", distance * .0254);
             telemetry.addData("Robot X", "%.1f", pose.getX());
             telemetry.addData("Robot Y", "%.1f", pose.getY());
-            telemetry.addData("Heading (deg)", "%.1f", Math.toDegrees(pose.getHeading()));
-            telemetry.addLine("A=track X=center B=hold Left=red Right=blue  OPTIONS=reset heading (point robot away from driver)");
+            telemetry.addData("Heading (deg)", "%.1f", Math.toDegrees(heading));
+            telemetry.addLine("A=track X=center B=hold Left=red Right=blue OPTIONS=reset forward");
             robot.printTelemetry();
 
             telemetry.update();

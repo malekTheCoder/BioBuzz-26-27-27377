@@ -21,7 +21,7 @@ public class Common {
     public static double RED_GOAL_Y = 82;
     public static double RED_BOTTOM_GOAL_X = 59.5;
     public static double RED_BOTTOM_GOAL_Y = 57.2;
-    public static double FIELD_MIDLINE_Y = 72.0;
+    public static double FIELD_MIDLINE_Y = 71.0;
 
     public static Pose getGoalForAlliance(boolean redAlliance) {
         return getGoalForAlliance(redAlliance, true);

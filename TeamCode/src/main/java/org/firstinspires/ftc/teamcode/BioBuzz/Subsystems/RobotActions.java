@@ -4,6 +4,7 @@ import static org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common.robot;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Shooter;
 
 
+import com.acmerobotics.dashboard.config.Config;
 import com.acmerobotics.roadrunner.Action;
 import com.acmerobotics.roadrunner.InstantAction;
 import com.acmerobotics.roadrunner.SequentialAction;
@@ -16,6 +17,8 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import com.pedropathing.follower.Follower;
 import java.util.function.BooleanSupplier;
 
+
+@Config
 public class RobotActions {
 
     // ── Goal position for distance calculations ────────────────────────────
@@ -24,6 +27,7 @@ public class RobotActions {
     public static void setGoal(Pose goalPose) {
         goal = goalPose;
     }
+
 
 
 
@@ -73,15 +77,14 @@ public class RobotActions {
     public static Action shootAction(double feedSeconds) {
         return new SequentialAction(
                 new InstantAction(() -> {
-
-                    robot.shooter.setPollenVelocity(robot.shooter.getClosestVelocity());
+                    robot.shooter.setPollenVelocity(robot.shooter.getClosestVelocity() - 10);
                 }),
                 new Actions.RunnableAction(() ->
-                        Math.abs(robot.shooter.getClosestVelocity() - robot.shooter.getPollenVelocity()) > 10),
+                        Math.abs((robot.shooter.getClosestVelocity()) - robot.shooter.getPollenVelocity()) > 10),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(true);
                     robot.intake.intakeElements(1);
-                    robot.transfer.loadElements(1);
+                    robot.transfer.loadElements(2000);
                 }),
                 new SleepAction(feedSeconds),
                 // 4. shut everything off
