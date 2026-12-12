@@ -49,6 +49,15 @@ public class LimelightEx {
         return result;
     }
 
+    /**
+     * Feed the robot heading (radians, Pedro frame) to the Limelight. Call this every loop,
+     * BEFORE update(), so MegaTag2 always has a fresh heading.
+     */
+    public void updateOrientation(double robotHeading) {
+        if (!Double.isFinite(robotHeading)) return;
+        limelight.updateRobotOrientation(Math.toDegrees(robotHeading) - HEADING_OFFSET);
+    }
+
     public LLResult getResult() {
         return result;
     }
@@ -96,6 +105,42 @@ public class LimelightEx {
         return getColorResult().size();
     }
 
+    /** Number of AprilTags the camera is actually detecting right now (from the last update()). */
+    public int getTagsSeen() {
+        if (result == null || !result.isValid()) return 0;
+        List<LLResultTypes.FiducialResult> tags = result.getFiducialResults();
+        return tags == null ? 0 : tags.size();
+    }
+
+    /**
+     * Plain-English reason why there is (or isn't) a usable AprilTag pose, based on the
+     * last update(). Does not change anything, safe to call for telemetry every loop.
+     */
+    public String getDiagnosis() {
+        if (result == null) {
+            return "result is null - no data from camera (power/USB? did update() run?)";
+        }
+        int pipe = result.getPipelineIndex();
+        if (pipe != PIPELINE_APRILTAG) {
+            return "camera is on pipeline " + pipe + ", expected " + PIPELINE_APRILTAG;
+        }
+        if (!result.isValid()) {
+            return "result NOT valid - pipeline " + pipe + " sees no tags (check pipeline type/exposure in web UI)";
+        }
+        long stale = result.getStaleness();
+        if (stale >= STALENESS_TIME) {
+            return "stale: " + stale + " ms (limit " + STALENESS_TIME + ")";
+        }
+        int seen = getTagsSeen();
+        if (result.getBotposeTagCount() == 0) {
+            return "valid, tags seen=" + seen + " but botpose tag count is 0 (check field map / tag size in web UI)";
+        }
+        if (result.getBotpose_MT2() == null) {
+            return "tags used=" + result.getBotposeTagCount() + " but MT2 pose is null (heading not being fed?)";
+        }
+        return "OK - tags used=" + result.getBotposeTagCount();
+    }
+
     /**
      * Gets a fresh MegaTag2 position in Pedro field coordinates.
      * Heading stays from Pedro/odometry because MegaTag2 uses that heading as an input.
@@ -105,7 +150,7 @@ public class LimelightEx {
             latestPose = null;
             return null;
         }
-        limelight.updateRobotOrientation(Math.toDegrees(robotHeading) - HEADING_OFFSET);
+        updateOrientation(robotHeading);
         result = limelight.getLatestResult();
 
         if (result == null
@@ -147,7 +192,7 @@ public class LimelightEx {
     public boolean relocalize(Follower drivetrain) {
         Pose visionPose = getPoseEstimate(drivetrain.getHeading());
         if (visionPose == null) {
-            relocalizeStatus = "no fresh AprilTag pose - check pipeline/map";
+            relocalizeStatus = "no fresh AprilTag pose - " + getDiagnosis();
             return false;
         }
 
@@ -176,14 +221,5 @@ public class LimelightEx {
 
     public void stop() {
         limelight.stop();
-    }
-
-    public void printTelemetry() {
-        telemetry.addLine("LIMELIGHT");
-        telemetry.addData("valid pose", latestPose != null);
-        if (latestPose != null) {
-            telemetry.addData("pose x (in)", latestPose.getX());
-            telemetry.addData("pose y (in)", latestPose.getY());
-        }
     }
 }
