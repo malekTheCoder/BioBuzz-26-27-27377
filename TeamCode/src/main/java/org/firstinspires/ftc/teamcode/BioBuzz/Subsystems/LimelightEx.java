@@ -23,6 +23,9 @@ public class LimelightEx {
     public static double HEADING_OFFSET = 270.0;
     public static double MAX_RELOCALIZE_JUMP_INCHES = 24.0;
 
+    // How often to resend a pipeline switch while the camera is on the wrong pipeline
+    public static long PIPELINE_RESEND_MS = 250;
+
     // Pipeline numbers (must match the Limelight web UI)
     public static int PIPELINE_APRILTAG = 7;
     public static int PIPELINE_POLLEN = 3;
@@ -35,18 +38,43 @@ public class LimelightEx {
     private final Limelight3A limelight;
     private LLResult result;
     private Pose latestPose;
-    private int currentPipeline = -1;
+    private int currentPipeline = -1;   // last pipeline we sent
+    private int desiredPipeline = -1;   // pipeline we want the camera on
+    private long lastSwitchMs = 0;
+    private boolean lastSwitchReturned = false;
     private String relocalizeStatus = "not requested";
 
     public LimelightEx(Limelight3A limelight) {
         this.limelight = limelight;
-        limelight.pipelineSwitch(PIPELINE_APRILTAG); // same order as the working test OpMode
-        limelight.start();
+        limelight.start();                    // start first, then switch
+        setPipeline(PIPELINE_APRILTAG);
     }
 
+    /**
+     * Reads the newest result. If the camera is not on the pipeline we asked for,
+     * the switch is resent (throttled) until it actually changes.
+     */
     public LLResult update() {
         result = limelight.getLatestResult();
+        enforcePipeline();
         return result;
+    }
+
+    /** Resends the pipeline switch if the camera reports a different pipeline than we want. */
+    private void enforcePipeline() {
+        if (desiredPipeline < 0) return;
+        boolean wrong = result == null || result.getPipelineIndex() != desiredPipeline;
+        if (!wrong) return;
+
+        long now = System.currentTimeMillis();
+        if (now - lastSwitchMs < PIPELINE_RESEND_MS) return;
+        sendSwitch(desiredPipeline);
+    }
+
+    private void sendSwitch(int index) {
+        lastSwitchReturned = limelight.pipelineSwitch(index);
+        currentPipeline = index;
+        lastSwitchMs = System.currentTimeMillis();
     }
 
     /**
@@ -74,12 +102,20 @@ public class LimelightEx {
                 : Collections.emptyList();
     }
 
-    /** Only switches when needed so we don't spam the camera. */
+    /**
+     * Sets the pipeline we want. Sends the switch right away if it's a new request, and
+     * update() keeps resending it until the camera really reports this pipeline.
+     */
     public void setPipeline(int index) {
+        desiredPipeline = index;
         if (index != currentPipeline) {
-            limelight.pipelineSwitch(index);
-            currentPipeline = index;
+            sendSwitch(index);
         }
+    }
+
+    /** True only when the camera itself reports being on the pipeline we asked for. */
+    public boolean isOnDesiredPipeline() {
+        return result != null && result.getPipelineIndex() == desiredPipeline;
     }
 
     /**
@@ -122,7 +158,10 @@ public class LimelightEx {
         }
         int pipe = result.getPipelineIndex();
         if (pipe != PIPELINE_APRILTAG) {
-            return "camera is on pipeline " + pipe + ", expected " + PIPELINE_APRILTAG;
+            return "camera on pipeline " + pipe + ", expected " + PIPELINE_APRILTAG
+                    + " (last switch to " + currentPipeline + " returned " + lastSwitchReturned
+                    + ", resending every " + PIPELINE_RESEND_MS + " ms - check pipeline "
+                    + PIPELINE_APRILTAG + " exists and is saved in the web UI)";
         }
         if (!result.isValid()) {
             return "result NOT valid - pipeline " + pipe + " sees no tags (check pipeline type/exposure in web UI)";
