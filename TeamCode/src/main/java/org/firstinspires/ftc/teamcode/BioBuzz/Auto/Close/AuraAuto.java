@@ -44,10 +44,10 @@ public class AuraAuto extends AbstractAuto {
     @Override
     protected void onRun() {
         preload();
-//        intake();
-//        shoot2();
-//        //intake3();
-//        //shoot3();
+         intake();
+        shoot2();
+       intake3();
+        shoot3();
         endDelay(3.5);
 
 

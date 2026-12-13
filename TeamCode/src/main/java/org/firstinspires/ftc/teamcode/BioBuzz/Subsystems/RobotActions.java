@@ -80,7 +80,7 @@ public class RobotActions {
                     robot.shooter.setPollenVelocity(robot.shooter.getClosestVelocity() - 10);
                 }),
                 new Actions.RunnableAction(() ->
-                        Math.abs((robot.shooter.getClosestVelocity()) - robot.shooter.getPollenVelocity()) > 10),
+                        Math.abs((robot.shooter.getClosestVelocity() - 300) - robot.shooter.getPollenVelocity()) > 10),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(true);
                     robot.intake.intakeElements(1);

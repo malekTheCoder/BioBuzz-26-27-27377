@@ -17,12 +17,12 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 public class Constants {
     public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(7.711)
-            .forwardZeroPowerAcceleration(-32.1446)
+            .forwardZeroPowerAcceleration(-30.557)
             .lateralZeroPowerAcceleration(-50.55)//placeholder needs to be tuned the values are very varied
             .translationalPIDFCoefficients(new PIDFCoefficients(
-                    0.03,
+                    0.065,
                     0,
-                    0,
+                    .01,
                     0.015
             ))
 
@@ -77,7 +77,7 @@ public class Constants {
             0.1,
             0.1,
             0.009,
-            50,
+            300,
             1.25,
             10,
             1

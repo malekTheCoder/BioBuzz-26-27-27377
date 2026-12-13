@@ -29,7 +29,7 @@ public class Shooter {
         pollenShooter = new MotorEx(hardwareMap, "pollenShooter", Motor.GoBILDA.BARE);
 
         nectarShooter.motor.setDirection(DcMotorSimple.Direction.FORWARD);
-        if (pollenShooter != null) pollenShooter.motor.setDirection(DcMotorSimple.Direction.REVERSE);
+        if (pollenShooter != null) pollenShooter.motor.setDirection(DcMotorSimple.Direction.FORWARD);
 
         nectarShooter.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
         pollenShooter.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
@@ -95,37 +95,35 @@ public class Shooter {
         }
     }
 
-    public static double [][] RED_SHOT_SPOTS = {
-            {55.5, 8.5, 1510},
-            {32, 10.7, 1540},
-            {48.3, 22.1, 1475},
-            {85, 11.5, 1545},
-            {99.4, 8.5, 1620},
-            {13.1, 17.7, 1635},
+    public static double[][] RED_SHOT_SPOTS = {
+            {55.5, 8.5, 1740},
+            {32, 10.7, 1770},
+            {48.3, 22.1, 1705},
+            {85, 11.5, 1775},
+            {99.4, 8.5, 1850},
+            {13.1, 17.7, 1865},
 
-            {55.5, 132.5, 1535},
-            {32,   130.3, 1465},
-            {48.3, 118.9, 1400},
-            {85,   129.5, 1370},
-            {99.4, 132.5, 1545},
-            {13.1, 123.3, 1560}
+            {55.5, 132.5, 1765},
+            {32,   130.3, 1695},
+            {48.3, 118.9, 1630},
+            {85,   129.5, 1600},
+            {99.4, 132.5, 1775},
+            {13.1, 123.3, 1790}
     };
     public static double[][] BLUE_SHOT_SPOTS = {
-            {86,    8.5,  1535},
-            {109.5, 10.7, 1570},
-            {93.2,  22.1, 1500},
-            {56.5,  11.5, 1570},
-            {42.1,  8.5,  1645},
-            {128.4, 17.7, 1660},
-            {86,    133,   1535},
-            {109.5, 130.8, 1568},
-            {93.2,  119.4, 1500},
-            {56.5,  130,   1572},
-            {42.1,  133,   1645},
-            {128.4, 123.8, 1660}
+            {86,    8.5,  1765},
+            {109.5, 10.7, 1800},
+            {93.2,  22.1, 1730},
+            {56.5,  11.5, 1800},
+            {42.1,  8.5,  1875},
+            {128.4, 17.7, 1890},
+            {86,    133,  1765},
+            {109.5, 130.8, 1798},
+            {93.2,  119.4, 1730},
+            {56.5,  130,  1802},
+            {42.1,  133,  1875},
+            {128.4, 123.8, 1890}
     };
-
-
 
     public static double getClosestVelocity() {
         Pose pose = robot.drivetrain.getPose();

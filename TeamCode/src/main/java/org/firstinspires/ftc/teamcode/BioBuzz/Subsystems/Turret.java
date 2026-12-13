@@ -17,15 +17,15 @@ import java.util.function.Supplier;
 public class Turret extends Subsystem<Turret.TurretStates> {
     public enum TurretStates { IDLE, ODOM_TRACKING, MANUAL }
 
-    public static final int GEAR_SCALE_REVISION = 5;
+    public static final int GEAR_SCALE_REVISION = 6;
     private static final float EFFECTIVE_TRAVEL_DEGREES = 102.5f;
     private static final float ENDPOINT_FRACTION = 0.45f;
     private static final double[] PREVIOUS_TRAVEL_DEGREES = {360, 75, 100, 90, 97.5};
 
     public static final String LEFT_SERVO_NAME = "leftTurretServo";
-    public static double LEFT_MAX_CLOCKWISE_DEGREES = 76;
-    public static double LEFT_MAX_COUNTERCLOCKWISE_DEGREES = 76;
-    public static double SERVO_TRAVEL_DEGREES = 178;
+    public static double LEFT_MAX_CLOCKWISE_DEGREES = 91.37;
+    public static double LEFT_MAX_COUNTERCLOCKWISE_DEGREES = 91.37;
+    public static double SERVO_TRAVEL_DEGREES = 182.74;
     public static double SERVO_FORWARD_POSITION = 0.5;
     public static boolean LEFT_SERVO_REVERSED = false;
     public static boolean LEFT_AIM_REVERSED = false;
@@ -246,6 +246,7 @@ public class Turret extends Subsystem<Turret.TurretStates> {
                 : (1 - SERVO_FORWARD_POSITION) * SERVO_TRAVEL_DEGREES);
         targetReachable = targetAngle >= min && targetAngle <= max;
         double desiredAngle = Range.clip(targetAngle, min, max);
+        if (state == TurretStates.ODOM_TRACKING && !targetReachable) desiredAngle = commandedAngle;
         double step = Math.max(0, MAX_COMMAND_SPEED_DEGREES_PER_SECOND) * dt;
         commandedAngle += Range.clip(desiredAngle - commandedAngle, -step, step);
         if (Math.abs(desiredAngle - commandedAngle) > READY_ANGLE_TOLERANCE_DEGREES)
