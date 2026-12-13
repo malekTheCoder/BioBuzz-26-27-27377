@@ -17,8 +17,8 @@ import org.firstinspires.ftc.robotcore.external.navigation.DistanceUnit;
 public class Constants {
     public static FollowerConstants followerConstants = new FollowerConstants()
             .mass(7.711)
-            .forwardZeroPowerAcceleration(-29.70845280940686)
-            .lateralZeroPowerAcceleration(-75.3270384191926699)
+            .forwardZeroPowerAcceleration(-32.1446)
+            .lateralZeroPowerAcceleration(-50.55)//placeholder needs to be tuned the values are very varied
             .translationalPIDFCoefficients(new PIDFCoefficients(
                     0.03,
                     0,
@@ -53,8 +53,8 @@ public class Constants {
             .leftRearMotorDirection(DcMotorSimple.Direction.FORWARD)
             .rightFrontMotorDirection(DcMotorSimple.Direction.REVERSE)
             .rightRearMotorDirection(DcMotorSimple.Direction.REVERSE)
-            .xVelocity(91.37101973886566)  //-13752.6446
-            .yVelocity(69.12745774637058);
+            .xVelocity(83.073)  //-13752.6446
+            .yVelocity(63.3508);
     public static PinpointConstants localizerConstants = new PinpointConstants()
             .forwardPodY(-7.5)
             .strafePodX(1.25)

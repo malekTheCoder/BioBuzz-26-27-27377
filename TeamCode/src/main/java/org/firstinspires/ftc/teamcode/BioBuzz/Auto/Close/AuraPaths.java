@@ -38,6 +38,7 @@ public class AuraPaths {
 
     // Path 1 (shoot preload)
 
+
     // Path 2
     public static Pose CP_INTAKE = new Pose (35, 50.5);
     // Path 3

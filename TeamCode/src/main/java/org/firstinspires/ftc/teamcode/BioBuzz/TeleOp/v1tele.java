@@ -57,6 +57,7 @@ public class v1tele extends LinearOpMode {
                 FtcDashboard.getInstance().getTelemetry()
         );
         telemetry = combinedTelemetry;
+        
         Common.dashTelemetry = combinedTelemetry;
 
         DcMotor frontLeft = hardwareMap.dcMotor.get("front_left");
