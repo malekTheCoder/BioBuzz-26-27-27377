@@ -13,10 +13,10 @@ public class Shooter {
     private MotorEx nectarShooter;
     private MotorEx pollenShooter;
     // Tune these in FTC Dashboard
-    public static double kP = 15; // tune
+    public static double kP = 17.2; // tune
     public static double kI = 0;
     public static double kD = 0;
-    public static double kF = 12.2;
+    public static double kF = 11.7;
 
 
 
@@ -96,10 +96,10 @@ public class Shooter {
     }
 
     public static double[][] RED_SHOT_SPOTS = {
-            {55.5, 8.5, 1520},
-            {36 , 17, 1530}, // tune all of this
-            {18, 18, 1545},
-            {85, 11.5, 1575},
+            {55.5, 8.5, 1570},
+            {38.7 , 11, 1525}, // tune all of this
+            {27.3, 8.6, 1565},
+            {14.2, 15.7, 1585},
             {99.4, 8.5, 1650},
             {13.1, 17.7, 1665},
 

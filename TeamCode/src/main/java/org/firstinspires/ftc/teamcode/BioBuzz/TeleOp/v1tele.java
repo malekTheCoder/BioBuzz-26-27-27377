@@ -35,13 +35,15 @@ public class v1tele extends LinearOpMode {
 
     public static double RED_DRIVER_FORWARD_DEGREES = 0;
     public static double BLUE_DRIVER_FORWARD_DEGREES = 180;
-    public static double loaderShooter = 2000;
+    public static double loaderShooter = 1400;
 
     public static double intakeVelo = 2600;
 
 
     public double target = 0;
     public double offset = 0;
+    public double idle_velo = 1400;
+
 
     private IMU imu;
     private boolean gatePosition = false;
@@ -268,7 +270,7 @@ public class v1tele extends LinearOpMode {
                     loader.setVelocity(loaderShooter);
                 }
             } else {
-                robot.shooter.setPollenVelocity(1300);
+                robot.shooter.setPollenVelocity(idle_velo);
                 pollenGate.setPosition(pollenGATE_CLOSED);
                 nectarGate.setPosition(nectarGATE_CLOSED);
                 intake.setPower(0);
