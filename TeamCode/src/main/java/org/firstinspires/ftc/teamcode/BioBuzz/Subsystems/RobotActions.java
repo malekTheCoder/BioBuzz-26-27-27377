@@ -74,13 +74,22 @@ public class RobotActions {
 
     double bestVelocity = robot.shooter.getClosestVelocity();
 
+    // Tune in Dashboard
+    public static double SHOOT_TOLERANCE_TPS = 12.5; // ticks/sec, same as TeleOp
+    public static double SPIN_UP_TIMEOUT = 3; // seconds
+
     public static Action shootAction(double feedSeconds) {
+        ElapsedTime spinUpTimer = new ElapsedTime();
         return new SequentialAction(
-                new InstantAction(() -> {
-                    robot.shooter.setPollenVelocity(robot.shooter.getClosestVelocity() - 10);
+                new InstantAction(spinUpTimer::reset),
+                // Spin up and wait until the wheel reaches the SAME speed it was told to run at.
+                // If it never gets there, shoot anyway after SPIN_UP_TIMEOUT so auto can't get stuck.
+                new Actions.RunnableAction(() -> {
+                    double target = Shooter.getClosestVelocity() - 10;
+                    robot.shooter.setPollenVelocity(target);
+                    boolean atSpeed = Math.abs(target - robot.shooter.getPollenVelocity()) <= SHOOT_TOLERANCE_TPS;
+                    return !atSpeed && spinUpTimer.seconds() < SPIN_UP_TIMEOUT; // true = keep waiting
                 }),
-                new Actions.RunnableAction(() ->
-                        Math.abs((robot.shooter.getClosestVelocity() - 300) - robot.shooter.getPollenVelocity()) > 10),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(true);
                     robot.intake.intakeElements(1);

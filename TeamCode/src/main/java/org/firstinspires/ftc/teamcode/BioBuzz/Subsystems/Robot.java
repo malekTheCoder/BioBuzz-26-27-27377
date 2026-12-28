@@ -63,6 +63,7 @@ public final class Robot {
         drivetrain.update();
         turret.run();
         actionScheduler.run();
+        shooter.updatePIDF(); // keeps kF matched to the battery, in auto too
         //shooter.update(); // enabled distance tracking must run every loop
     }
 

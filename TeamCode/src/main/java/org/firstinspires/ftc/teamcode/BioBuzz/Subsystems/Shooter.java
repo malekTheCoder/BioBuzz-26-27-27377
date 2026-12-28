@@ -8,15 +8,24 @@ import com.pedropathing.geometry.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 @Config
 public class Shooter {
     private MotorEx nectarShooter;
     private MotorEx pollenShooter;
     // Tune these in FTC Dashboard
-    public static double kP = 17.2; // tune
+    public static double kP = 45; // tuned Dec 27 with balls (was 17.2)
     public static double kI = 0;
     public static double kD = 0;
     public static double kF = 11.7;
+
+    // kF changes with the battery: kF = kFSlope * voltage + kFIntercept (linear regression, Dec 27).
+    // Set useVoltageKF to false in Dashboard to tune kF by hand.
+    public static boolean useVoltageKF = true;
+    public static double kFSlope = -0.62313;
+    public static double kFIntercept = 18.605;
+    private final HardwareMap hardwareMap;
+    private long lastVoltageCheckMs = 0;
 
 
 
@@ -25,6 +34,7 @@ public class Shooter {
     private double lastRawPower = Double.NaN;
 
     public Shooter(HardwareMap hardwareMap) {
+        this.hardwareMap = hardwareMap;
         nectarShooter = new MotorEx(hardwareMap, "nectarShooter", Motor.GoBILDA.BARE);
         pollenShooter = new MotorEx(hardwareMap, "pollenShooter", Motor.GoBILDA.BARE);
 
@@ -47,8 +57,31 @@ public class Shooter {
     private double lastP = Double.NaN, lastI, lastD, lastF;
     // CHANGE: remembers the PIDF values last sent to the motors.
 
-    // Called from TeleOp every loop so dashboard changes apply live
+    // Lowest hub reading, the same way Dashboard shows it. Returns 0 if no hub gives a reading.
+    private double getBatteryVoltage() {
+        double lowest = Double.MAX_VALUE;
+        for (VoltageSensor sensor : hardwareMap.voltageSensor) {
+            double voltage = sensor.getVoltage();
+            if (voltage > 0) lowest = Math.min(lowest, voltage);
+        }
+        return lowest == Double.MAX_VALUE ? 0 : lowest;
+    }
+
+    // Sets kF from the battery voltage, 4 times a second.
+    private void updateVoltageKF() {
+        long now = System.currentTimeMillis();
+        if (now - lastVoltageCheckMs < 250) return;
+        lastVoltageCheckMs = now;
+
+        double voltage = getBatteryVoltage();
+        if (voltage < 9 || voltage > 15) return; // bad reading, keep the last kF
+        double newKF = kFSlope * voltage + kFIntercept;
+        if (Math.abs(newKF - kF) > 0.05) kF = newKF; // ignore tiny battery wiggles
+    }
+
+    // Called every loop from Robot.run() so battery and dashboard changes apply live
     public void updatePIDF() {
+        if (useVoltageKF) updateVoltageKF();
         if (kP == lastP && kI == lastI && kD == lastD && kF == lastF) return;
         // CHANGE: skips the slow hardware write when nothing changed. It still sends on the
         // first call and whenever you edit kP/kI/kD/kF in Dashboard.
