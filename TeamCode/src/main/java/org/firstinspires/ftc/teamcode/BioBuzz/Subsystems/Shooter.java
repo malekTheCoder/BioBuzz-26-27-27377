@@ -19,11 +19,19 @@ public class Shooter {
     public static double kD = 0;
     public static double kF = 11.7;
 
-    // kF changes with the battery: kF = kFSlope * voltage + kFIntercept (linear regression, Dec 27).
-    // Set useVoltageKF to false in Dashboard to tune kF by hand.
+    // kF changes with the battery. Set useVoltageKF to false in Dashboard to tune kF by hand.
     public static boolean useVoltageKF = true;
+    // Which one sets kF: true = voltage formula, false = linear regression. Can be switched live.
+    public static boolean useKFFormula = false;
+
+    // Linear regression: kF = kFSlope * voltage + kFIntercept
     public static double kFSlope = -0.62313;
     public static double kFIntercept = 18.605;
+
+    // Voltage formula: kF = tunedKF * tunedVoltage / voltage
+    // Measure both at the same moment, with the wheel at speed.
+    public static double tunedKF = 10.88;
+    public static double tunedVoltage = 12.5;
     private final HardwareMap hardwareMap;
     private long lastVoltageCheckMs = 0;
 
@@ -67,6 +75,16 @@ public class Shooter {
         return lowest == Double.MAX_VALUE ? 0 : lowest;
     }
 
+    // kF from the linear regression line
+    public static double regressionKF(double voltage) {
+        return kFSlope * voltage + kFIntercept;
+    }
+
+    // kF from the voltage formula: a weaker battery needs a higher kF
+    public static double formulaKF(double voltage) {
+        return tunedKF * tunedVoltage / voltage;
+    }
+
     // Sets kF from the battery voltage, 4 times a second.
     private void updateVoltageKF() {
         long now = System.currentTimeMillis();
@@ -75,7 +93,7 @@ public class Shooter {
 
         double voltage = getBatteryVoltage();
         if (voltage < 9 || voltage > 15) return; // bad reading, keep the last kF
-        double newKF = kFSlope * voltage + kFIntercept;
+        double newKF = useKFFormula ? formulaKF(voltage) : regressionKF(voltage);
         if (Math.abs(newKF - kF) > 0.05) kF = newKF; // ignore tiny battery wiggles
     }
 
