@@ -14,7 +14,7 @@ public class Shooter {
     private MotorEx nectarShooter;
     private MotorEx pollenShooter;
     // Tune these in FTC Dashboard
-    public static double kP = 45; // tuned Dec 27 with balls (was 17.2)
+    public static double kP = 30; // 45 recovered faster in the Dec 27 ball test
     public static double kI = 0;
     public static double kD = 0;
     public static double kF = 11.7;
@@ -22,7 +22,7 @@ public class Shooter {
     // kF changes with the battery. Set useVoltageKF to false in Dashboard to tune kF by hand.
     public static boolean useVoltageKF = true;
     // Which one sets kF: true = voltage formula, false = linear regression. Can be switched live.
-    public static boolean useKFFormula = false;
+    public static boolean useKFFormula = true;
 
     // Linear regression: kF = kFSlope * voltage + kFIntercept
     public static double kFSlope = -0.62313;
@@ -30,8 +30,8 @@ public class Shooter {
 
     // Voltage formula: kF = tunedKF * tunedVoltage / voltage
     // Measure both at the same moment, with the wheel at speed.
-    public static double tunedKF = 10.88;
-    public static double tunedVoltage = 12.5;
+    public static double tunedKF = 9.8;
+    public static double tunedVoltage = 13.9;
     private final HardwareMap hardwareMap;
     private long lastVoltageCheckMs = 0;
 
@@ -147,7 +147,7 @@ public class Shooter {
     }
 
     public static double[][] RED_SHOT_SPOTS = {
-            {55.5, 8.5, 1570},
+            {55.5, 8.5, 1550},
             {38.7 , 11, 1525}, // tune all of this
             {27.3, 8.6, 1565},
             {14.2, 15.7, 1585},
