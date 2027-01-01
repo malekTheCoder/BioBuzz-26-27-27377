@@ -76,19 +76,17 @@ public class RobotActions {
 
     // Tune in Dashboard
     public static double SHOOT_TOLERANCE_TPS = 12.5; // ticks/sec, same as TeleOp
-    public static double SPIN_UP_TIMEOUT = 3; // seconds
+    public static double IDLE_VELOCITY = 1400; // resting speed in auto, same as TeleOp
 
     public static Action shootAction(double feedSeconds) {
-        ElapsedTime spinUpTimer = new ElapsedTime();
         return new SequentialAction(
-                new InstantAction(spinUpTimer::reset),
                 // Spin up and wait until the wheel reaches the SAME speed it was told to run at.
-                // If it never gets there, shoot anyway after SPIN_UP_TIMEOUT so auto can't get stuck.
+                // No time limit: it keeps waiting until the wheel is at speed, like TeleOp.
                 new Actions.RunnableAction(() -> {
                     double target = Shooter.getClosestVelocity() - 10;
                     robot.shooter.setPollenVelocity(target);
                     boolean atSpeed = Math.abs(target - robot.shooter.getPollenVelocity()) <= SHOOT_TOLERANCE_TPS;
-                    return !atSpeed && spinUpTimer.seconds() < SPIN_UP_TIMEOUT; // true = keep waiting
+                    return !atSpeed; // true = keep waiting
                 }),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(true);
@@ -96,12 +94,12 @@ public class RobotActions {
                     robot.transfer.loadElements(2000);
                 }),
                 new SleepAction(feedSeconds),
-                // 4. shut everything off
+                // 4. stop feeding and let the wheel rest at idle speed
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(false);
                     robot.intake.stop();
                     robot.transfer.stop();
-                    robot.shooter.setPollenVelocity(0);
+                    robot.shooter.setPollenVelocity(IDLE_VELOCITY);
                 })
         );
     }

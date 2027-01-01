@@ -110,6 +110,10 @@ public class v1tele extends LinearOpMode {
         nectarGate.setPosition(nectarGATE_CLOSED);
 
         robot = new Robot(hardwareMap);
+        frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
+        backRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
 
         boolean lastTurretA = false;
         boolean lastTurretB = false;
