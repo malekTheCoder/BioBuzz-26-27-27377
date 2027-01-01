@@ -5,22 +5,24 @@ import android.content.SharedPreferences;
 import com.acmerobotics.dashboard.config.Config;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.geometry.Pose;
+import com.pedropathing.math.Vector;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.PwmControl.PwmRange;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.ServoImplEx;
 import com.qualcomm.robotcore.util.Range;
 
+import java.util.Locale;
 import java.util.function.Supplier;
 
 @Config
 public class Turret extends Subsystem<Turret.TurretStates> {
     public enum TurretStates { IDLE, ODOM_TRACKING, MANUAL }
 
-    public static final int GEAR_SCALE_REVISION = 6;
-    private static final float EFFECTIVE_TRAVEL_DEGREES = 102.5f;
+    public static final int GEAR_SCALE_REVISION = 7;
+    private static final float EFFECTIVE_TRAVEL_DEGREES = 182.74f;
     private static final float ENDPOINT_FRACTION = 0.45f;
-    private static final double[] PREVIOUS_TRAVEL_DEGREES = {360, 75, 100, 90, 97.5};
+    private static final double[] PREVIOUS_TRAVEL_DEGREES = {360, 75, 100, 90, 97.5, 102.5};
 
     public static final String LEFT_SERVO_NAME = "leftTurretServo";
     public static double LEFT_MAX_CLOCKWISE_DEGREES = 91.37;
@@ -30,12 +32,22 @@ public class Turret extends Subsystem<Turret.TurretStates> {
     public static boolean LEFT_SERVO_REVERSED = false;
     public static boolean LEFT_AIM_REVERSED = false;
     public static double LEFT_AIM_TRIM_DEGREES = 0;
-    public static double LEFT_OFFSET_X = 5, LEFT_OFFSET_Y = -4;
+    public static double LEFT_OFFSET_X = 5.5, LEFT_OFFSET_Y = -5.3;
     public static double READY_ANGLE_TOLERANCE_DEGREES = 2;
     public static double SERVO_SETTLE_TIME_SECONDS = 0.35;
     public static double MANUAL_MAX_POWER = 0.25;
     public static double MANUAL_SPEED_DEGREES_PER_SECOND = 60;
     public static double MAX_COMMAND_SPEED_DEGREES_PER_SECOND = 240;
+    public static double WRAP_HYSTERESIS_DEGREES = 10;
+    public static boolean SHOOT_ON_MOVE = true;
+    public static double FLIGHT_TIME_SECONDS = 0.6;
+    public static double FLIGHT_TIME_PER_INCH = 0;
+    public static double LATENCY_SECONDS = 0.1;
+    public static double MIN_LEAD_SPEED = 2;
+    public static double MIDLINE_HYSTERESIS_INCHES = 4;
+    public static double SERVO_END_MARGIN = 0.05;
+    public static final String LIGHT_NAME = "rgbLight";
+    public static double LIGHT_RED = 0.277, LIGHT_GREEN = 0.5;
     public static final String CALIBRATION_PREFS = "left_axon_mini_mk2_turret_v2";
     public static void configureAxonPwm(Servo servo) {
         if (!(servo instanceof ServoImplEx))
@@ -54,20 +66,20 @@ public class Turret extends Subsystem<Turret.TurretStates> {
         double savedCcw = p.getFloat("counterclockwise", 0);
         if (p.getInt("gear_scale_revision", 0) < GEAR_SCALE_REVISION
                 && isPreviousScale(savedTravel, savedCw, savedCcw)) {
-            float limit = EFFECTIVE_TRAVEL_DEGREES * ENDPOINT_FRACTION;
+            float limit = EFFECTIVE_TRAVEL_DEGREES / 2;
             p.edit().putFloat("travel", EFFECTIVE_TRAVEL_DEGREES)
                     .putFloat("clockwise", limit)
                     .putFloat("counterclockwise", limit)
                     .putBoolean("gear_scale_calibrated", true)
                     .putInt("gear_scale_revision", GEAR_SCALE_REVISION).apply();
         }
-        SERVO_TRAVEL_DEGREES = p.getFloat("travel", 360);
-        SERVO_FORWARD_POSITION = p.getFloat("center", 0.5f);
-        LEFT_SERVO_REVERSED = p.getBoolean("reversed", false);
-        LEFT_MAX_CLOCKWISE_DEGREES = p.getFloat("clockwise", 20);
-        LEFT_MAX_COUNTERCLOCKWISE_DEGREES = p.getFloat("counterclockwise", 20);
-        LEFT_AIM_REVERSED = p.getBoolean("aim_reversed", false);
-        LEFT_AIM_TRIM_DEGREES = p.getFloat("aim_trim", 0);
+        SERVO_TRAVEL_DEGREES = p.getFloat("travel", (float) SERVO_TRAVEL_DEGREES);
+        SERVO_FORWARD_POSITION = p.getFloat("center", (float) SERVO_FORWARD_POSITION);
+        LEFT_SERVO_REVERSED = p.getBoolean("reversed", LEFT_SERVO_REVERSED);
+        LEFT_MAX_CLOCKWISE_DEGREES = p.getFloat("clockwise", (float) LEFT_MAX_CLOCKWISE_DEGREES);
+        LEFT_MAX_COUNTERCLOCKWISE_DEGREES = p.getFloat("counterclockwise", (float) LEFT_MAX_COUNTERCLOCKWISE_DEGREES);
+        LEFT_AIM_REVERSED = p.getBoolean("aim_reversed", LEFT_AIM_REVERSED);
+        LEFT_AIM_TRIM_DEGREES = p.getFloat("aim_trim", (float) LEFT_AIM_TRIM_DEGREES);
     }
 
     private static boolean isPreviousScale(double travel, double clockwise, double counterclockwise) {
@@ -98,7 +110,9 @@ public class Turret extends Subsystem<Turret.TurretStates> {
     @Deprecated public static double continuousFeedforward(double rate) { return 0; }
 
     private final Servo leftServo;
+    private final Servo light;
     private final Supplier<Pose> robotPose;
+    private Supplier<Vector> robotVelocity;
     private TurretStates state = TurretStates.IDLE;
     private Pose goal;
     private double targetAngle, commandedAngle;
@@ -106,9 +120,14 @@ public class Turret extends Subsystem<Turret.TurretStates> {
     private double clockwiseLimit = Double.NaN, counterclockwiseLimit = Double.NaN;
     private long lastRunNanos, settledSinceNanos;
     private boolean targetReachable;
+    private boolean topGoal;
+    private String lastSnapshot, flipBefore = "none", flipAfter = "none";
+    private double lastTarget, lastWanted;
+    private int flipCount;
 
     public Turret(HardwareMap hardwareMap, Follower drivetrain) {
         this(hardwareMap, drivetrain::getPose);
+        robotVelocity = drivetrain::getVelocity;
     }
 
     public Turret(HardwareMap hardwareMap, Supplier<Pose> robotPose) {
@@ -116,10 +135,12 @@ public class Turret extends Subsystem<Turret.TurretStates> {
         loadCalibration(hardwareMap.appContext);
         leftServo = hardwareMap.get(Servo.class, LEFT_SERVO_NAME);
         configureAxonPwm(leftServo);
+        light = hardwareMap.tryGet(Servo.class, LIGHT_NAME);
         setAlliance();
     }
 
     @Override public void set(TurretStates newState) {
+        if (newState == TurretStates.ODOM_TRACKING && state == newState) return;
         state = newState;
         manualSpeed = Double.NaN;
         settledSinceNanos = 0;
@@ -130,7 +151,7 @@ public class Turret extends Subsystem<Turret.TurretStates> {
     public void setAlliance(boolean red) {
         Common.isRed = red;
         Pose pose = robotPose.get();
-        goal = Common.getGoalForAlliance(red, pose.getY() >= Common.FIELD_MIDLINE_Y);
+        goal = realGoal(pose);
         settledSinceNanos = 0;
     }
     public void zeroLeftForward() {
@@ -154,9 +175,31 @@ public class Turret extends Subsystem<Turret.TurretStates> {
         stow();
         ((ServoImplEx) leftServo).setPwmDisable();
     }
+    private Pose realGoal(Pose p) {
+        if (p.getY() >= Common.FIELD_MIDLINE_Y + MIDLINE_HYSTERESIS_INCHES) topGoal = true;
+        else if (p.getY() < Common.FIELD_MIDLINE_Y - MIDLINE_HYSTERESIS_INCHES) topGoal = false;
+        return Common.getGoalForAlliance(Common.isRed, topGoal);
+    }
+    public Pose leadGoal(Pose realGoal) {
+        Vector velocity = robotVelocity == null ? null : robotVelocity.get();
+        if (!SHOOT_ON_MOVE || velocity == null) return realGoal;
+        double vx = velocity.getXComponent(), vy = velocity.getYComponent();
+        if (!(Math.hypot(vx, vy) >= MIN_LEAD_SPEED)) return realGoal;
+        Pose p = robotPose.get();
+        double x = realGoal.getX(), y = realGoal.getY();
+        for (int i = 0; i < 3; i++) {
+            double distance = Math.hypot(x - p.getX() - vx * LATENCY_SECONDS,
+                    y - p.getY() - vy * LATENCY_SECONDS);
+            double time = Math.max(0, FLIGHT_TIME_SECONDS + FLIGHT_TIME_PER_INCH * distance)
+                    + LATENCY_SECONDS;
+            x = realGoal.getX() - vx * time;
+            y = realGoal.getY() - vy * time;
+        }
+        return new Pose(x, y);
+    }
     public double getDistance() {
         Pose p = robotPose.get();
-        Pose g = Common.getGoalForAlliance(Common.isRed, p.getY() >= Common.FIELD_MIDLINE_Y);
+        Pose g = leadGoal(realGoal(p));
         return Math.hypot(g.getX() - p.getX(), g.getY() - p.getY());
     }
     public double getLeftTargetAngle() { return targetAngle; }
@@ -202,6 +245,26 @@ public class Turret extends Subsystem<Turret.TurretStates> {
         if (value < 0) value += 360;
         return value - 180;
     }
+
+    private double wrapIntoTravel(double target, double min, double max) {
+        double best = Double.NaN;
+        for (int turns = -1; turns <= 1; turns++) {
+            double candidate = target + 360 * turns;
+            if (candidate < min || candidate > max) continue;
+            if (Double.isNaN(best)
+                    || Math.abs(candidate - commandedAngle) < Math.abs(best - commandedAngle))
+                best = candidate;
+        }
+        if (!Double.isNaN(best)) return best;
+
+        boolean onMaxSide = commandedAngle >= (min + max) / 2;
+        double currentEnd = onMaxSide ? max : min;
+        double otherEnd = onMaxSide ? min : max;
+        double currentError = Math.abs(normalizeDegrees(target - currentEnd));
+        double otherError = Math.abs(normalizeDegrees(target - otherEnd));
+        return currentError - otherError > 2 * WRAP_HYSTERESIS_DEGREES ? otherEnd : currentEnd;
+    }
+
     public void setManualPower(double left, double right) {
         state = TurretStates.MANUAL;
         manualSpeed = Range.clip(left / Math.max(0.001, MANUAL_MAX_POWER), -1, 1)
@@ -221,10 +284,14 @@ public class Turret extends Subsystem<Turret.TurretStates> {
         long now = System.nanoTime();
         double dt = lastRunNanos == 0 ? 0 : Math.min((now - lastRunNanos) / 1e9, 0.1);
         lastRunNanos = now;
-        if (state == TurretStates.IDLE) return;
+        if (state != TurretStates.ODOM_TRACKING) lastSnapshot = null;
+        if (state == TurretStates.IDLE) {
+            setLight(false);
+            return;
+        }
         if (state == TurretStates.ODOM_TRACKING) {
             Pose robot = robotPose.get();
-            goal = Common.getGoalForAlliance(Common.isRed, robot.getY() >= Common.FIELD_MIDLINE_Y);
+            goal = leadGoal(realGoal(robot));
             double relative = calculateAngleToGoal(calculateTurretPosition(
                     robot, LEFT_OFFSET_X, LEFT_OFFSET_Y)) - Math.toDegrees(robot.getHeading());
             targetAngle = normalizeDegrees((LEFT_AIM_REVERSED ? -relative : relative)
@@ -239,25 +306,48 @@ public class Turret extends Subsystem<Turret.TurretStates> {
             return;
         }
         double min = Math.max(-clockwiseLimit(), LEFT_SERVO_REVERSED
-                ? (SERVO_FORWARD_POSITION - 1) * SERVO_TRAVEL_DEGREES
-                : -SERVO_FORWARD_POSITION * SERVO_TRAVEL_DEGREES);
+                ? (SERVO_FORWARD_POSITION - (1 - SERVO_END_MARGIN)) * SERVO_TRAVEL_DEGREES
+                : (SERVO_END_MARGIN - SERVO_FORWARD_POSITION) * SERVO_TRAVEL_DEGREES);
         double max = Math.min(counterclockwiseLimit(), LEFT_SERVO_REVERSED
-                ? SERVO_FORWARD_POSITION * SERVO_TRAVEL_DEGREES
-                : (1 - SERVO_FORWARD_POSITION) * SERVO_TRAVEL_DEGREES);
-        targetReachable = targetAngle >= min && targetAngle <= max;
-        double desiredAngle = Range.clip(targetAngle, min, max);
-        if (state == TurretStates.ODOM_TRACKING && !targetReachable) desiredAngle = commandedAngle;
+                ? (SERVO_FORWARD_POSITION - SERVO_END_MARGIN) * SERVO_TRAVEL_DEGREES
+                : (1 - SERVO_END_MARGIN - SERVO_FORWARD_POSITION) * SERVO_TRAVEL_DEGREES);
+        double wanted = state == TurretStates.ODOM_TRACKING
+                ? wrapIntoTravel(targetAngle, min, max) : targetAngle;
+        if (state == TurretStates.ODOM_TRACKING) recordFlip(wanted);
+        targetReachable = wanted >= min && wanted <= max
+                && Math.abs(normalizeDegrees(wanted - targetAngle)) < 1e-6;
+        double desiredAngle = Range.clip(wanted, min, max);
         double step = Math.max(0, MAX_COMMAND_SPEED_DEGREES_PER_SECOND) * dt;
         commandedAngle += Range.clip(desiredAngle - commandedAngle, -step, step);
         if (Math.abs(desiredAngle - commandedAngle) > READY_ANGLE_TOLERANCE_DEGREES)
             settledSinceNanos = 0;
         double position = SERVO_FORWARD_POSITION
                 + (LEFT_SERVO_REVERSED ? -1 : 1) * commandedAngle / SERVO_TRAVEL_DEGREES;
-        leftServo.setPosition(Range.clip(position, 0, 1));
+        leftServo.setPosition(Range.clip(position, SERVO_END_MARGIN, 1 - SERVO_END_MARGIN));
+        setLight(state == TurretStates.ODOM_TRACKING && targetReachable);
         if (state == TurretStates.ODOM_TRACKING && targetReachable
                 && Math.abs(desiredAngle - commandedAngle) <= READY_ANGLE_TOLERANCE_DEGREES) {
             if (settledSinceNanos == 0) settledSinceNanos = now;
         } else settledSinceNanos = 0;
+    }
+    private void recordFlip(double wanted) {
+        Pose p = robotPose.get();
+        String snapshot = String.format(Locale.US,
+                "%s aim(%.0f, %.0f) bot(%.1f, %.1f, %.0f deg) target %.0f turret %.0f",
+                Common.isRed ? "RED" : "BLUE", goal.getX(), goal.getY(), p.getX(), p.getY(),
+                Math.toDegrees(p.getHeading()), targetAngle, wanted);
+        if (lastSnapshot != null && (Math.abs(normalizeDegrees(targetAngle - lastTarget)) > 45
+                || Math.abs(wanted - lastWanted) > 90)) {
+            flipCount++;
+            flipBefore = lastSnapshot;
+            flipAfter = snapshot;
+        }
+        lastSnapshot = snapshot;
+        lastTarget = targetAngle;
+        lastWanted = wanted;
+    }
+    private void setLight(boolean inRange) {
+        if (light != null) light.setPosition(inRange ? LIGHT_GREEN : LIGHT_RED);
     }
     public boolean isReadyToShoot() {
         return state == TurretStates.ODOM_TRACKING && targetReachable && settledSinceNanos != 0
@@ -268,6 +358,10 @@ public class Turret extends Subsystem<Turret.TurretStates> {
         Common.dashTelemetry.addData("Turret", "LEFT POSITIONAL SERVO; right disabled");
         Common.dashTelemetry.addData("State / alliance", "%s / %s", state, Common.isRed ? "RED" : "BLUE");
         Common.dashTelemetry.addData("Target / commanded estimate", "%.1f / %.1f deg", targetAngle, commandedAngle);
+        Common.dashTelemetry.addData("Flips recorded", flipCount);
+        Common.dashTelemetry.addData("Flip before", flipBefore);
+        Common.dashTelemetry.addData("Flip after", flipAfter);
+        Common.dashTelemetry.addData("Aim point", "%.1f, %.1f", goal.getX(), goal.getY());
         Common.dashTelemetry.addData("Servo position", "%.3f", leftServo.getPosition());
         Common.dashTelemetry.addData("Reachable / ready", "%s / %s", targetReachable, isReadyToShoot());
     }

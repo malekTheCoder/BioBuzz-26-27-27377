@@ -179,8 +179,10 @@ public class Shooter {
 
     public static double getClosestVelocity() {
         Pose pose = robot.drivetrain.getPose();
-        double x = pose.getX();
-        double y = pose.getY();
+        Pose goal = Common.getGoalForAlliance(Common.isRed, pose.getY() >= Common.FIELD_MIDLINE_Y);
+        Pose led = robot.turret.leadGoal(goal);
+        double x = pose.getX() + goal.getX() - led.getX();
+        double y = pose.getY() + goal.getY() - led.getY();
 
         double bestDistance = Double.MAX_VALUE;
         double bestVelocity = 0;
