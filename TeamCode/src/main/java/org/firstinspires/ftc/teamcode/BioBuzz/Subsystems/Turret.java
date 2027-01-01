@@ -40,9 +40,9 @@ public class Turret extends Subsystem<Turret.TurretStates> {
     public static double MAX_COMMAND_SPEED_DEGREES_PER_SECOND = 240;
     public static double WRAP_HYSTERESIS_DEGREES = 10;
     public static boolean SHOOT_ON_MOVE = true;
-    public static double FLIGHT_TIME_SECONDS = 0.6;
+    public static double FLIGHT_TIME_SECONDS = 0.25;
     public static double FLIGHT_TIME_PER_INCH = 0;
-    public static double LATENCY_SECONDS = 0.1;
+    public static double LATENCY_SECONDS = 0.2;
     public static double MIN_LEAD_SPEED = 2;
     public static double MIDLINE_HYSTERESIS_INCHES = 4;
     public static double SERVO_END_MARGIN = 0.05;
