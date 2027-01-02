@@ -14,6 +14,7 @@ public final class Robot {
     public final Gate nectarServo;
 
     public final Intake intake;
+    public final FlowerIntake flowerIntake;
     public final Transfer transfer;
     public final Turret turret;
 
@@ -31,6 +32,7 @@ public final class Robot {
         transfer = new Transfer(hardwareMap);
 
         intake = new Intake(hardwareMap); // 2 intake wheel
+        flowerIntake = new FlowerIntake(hardwareMap);
 
         pollenServo = new Gate(hardwareMap);
         nectarServo = new Gate(hardwareMap);

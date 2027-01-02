@@ -17,7 +17,6 @@ import com.qualcomm.robotcore.hardware.Servo;
 
 import org.firstinspires.ftc.robotcore.external.navigation.AngleUnit;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Common;
-//import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.FlowerIntake;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.Robot;
 import org.firstinspires.ftc.teamcode.BioBuzz.Subsystems.RobotActions;
 
@@ -111,7 +110,6 @@ public class v1tele extends LinearOpMode {
         nectarGate.setPosition(nectarGATE_CLOSED);
 
         robot = new Robot(hardwareMap);
-//        FlowerIntake flowerIntake = new FlowerIntake(hardwareMap);
         frontLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         frontRight.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         backLeft.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
@@ -297,12 +295,12 @@ public class v1tele extends LinearOpMode {
             }
 
             // ---- Flower intake ----
-//            if (gamepad1.dpadUpWasPressed()) {
-//                flowerIntake.up();
-//            }
-//            if (gamepad1.dpadDownWasPressed()) {
-//                flowerIntake.down();
-//            }
+            if (gamepad1.dpadUpWasPressed()) {
+                robot.flowerIntake.up();
+            }
+            if (gamepad1.dpadDownWasPressed()) {
+                robot.flowerIntake.down();
+            }
 
 
             frontLeft.setPower(frontLeftPower);

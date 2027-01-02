@@ -58,6 +58,15 @@ public class RobotActions {
         );
     }
 
+    // ── FLOWER INTAKE ─────────────────────────────────────────────────────
+    public static Action flowerUp() {
+        return new InstantAction(() -> robot.flowerIntake.up());
+    }
+
+    public static Action flowerDown() {
+        return new InstantAction(() -> robot.flowerIntake.down());
+    }
+
     // ── Shooter ────────────────────────────────────────────────────────────
 
     // ── SHOOTER ───────────────────────────────────────────────────────────
