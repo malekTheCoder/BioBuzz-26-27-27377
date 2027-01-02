@@ -8,15 +8,32 @@ import com.pedropathing.geometry.Pose;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.VoltageSensor;
 @Config
 public class Shooter {
     private MotorEx nectarShooter;
     private MotorEx pollenShooter;
     // Tune these in FTC Dashboard
-    public static double kP = 17.2; // tune
+    public static double kP = 30; // 45 recovered faster in the Dec 27 ball test
     public static double kI = 0;
     public static double kD = 0;
     public static double kF = 11.7;
+
+    // kF changes with the battery. Set useVoltageKF to false in Dashboard to tune kF by hand.
+    public static boolean useVoltageKF = true;
+    // Which one sets kF: true = voltage formula, false = linear regression. Can be switched live.
+    public static boolean useKFFormula = true;
+
+    // Linear regression: kF = kFSlope * voltage + kFIntercept
+    public static double kFSlope = -0.62313;
+    public static double kFIntercept = 18.605;
+
+    // Voltage formula: kF = tunedKF * tunedVoltage / voltage
+    // Measure both at the same moment, with the wheel at speed.
+    public static double tunedKF = 9.8;
+    public static double tunedVoltage = 13.9;
+    private final HardwareMap hardwareMap;
+    private long lastVoltageCheckMs = 0;
 
 
 
@@ -25,6 +42,7 @@ public class Shooter {
     private double lastRawPower = Double.NaN;
 
     public Shooter(HardwareMap hardwareMap) {
+        this.hardwareMap = hardwareMap;
         nectarShooter = new MotorEx(hardwareMap, "nectarShooter", Motor.GoBILDA.BARE);
         pollenShooter = new MotorEx(hardwareMap, "pollenShooter", Motor.GoBILDA.BARE);
 
@@ -47,8 +65,41 @@ public class Shooter {
     private double lastP = Double.NaN, lastI, lastD, lastF;
     // CHANGE: remembers the PIDF values last sent to the motors.
 
-    // Called from TeleOp every loop so dashboard changes apply live
+    // Lowest hub reading, the same way Dashboard shows it. Returns 0 if no hub gives a reading.
+    private double getBatteryVoltage() {
+        double lowest = Double.MAX_VALUE;
+        for (VoltageSensor sensor : hardwareMap.voltageSensor) {
+            double voltage = sensor.getVoltage();
+            if (voltage > 0) lowest = Math.min(lowest, voltage);
+        }
+        return lowest == Double.MAX_VALUE ? 0 : lowest;
+    }
+
+    // kF from the linear regression line
+    public static double regressionKF(double voltage) {
+        return kFSlope * voltage + kFIntercept;
+    }
+
+    // kF from the voltage formula: a weaker battery needs a higher kF
+    public static double formulaKF(double voltage) {
+        return tunedKF * tunedVoltage / voltage;
+    }
+
+    // Sets kF from the battery voltage, 4 times a second.
+    private void updateVoltageKF() {
+        long now = System.currentTimeMillis();
+        if (now - lastVoltageCheckMs < 250) return;
+        lastVoltageCheckMs = now;
+
+        double voltage = getBatteryVoltage();
+        if (voltage < 9 || voltage > 15) return; // bad reading, keep the last kF
+        double newKF = useKFFormula ? formulaKF(voltage) : regressionKF(voltage);
+        if (Math.abs(newKF - kF) > 0.05) kF = newKF; // ignore tiny battery wiggles
+    }
+
+    // Called every loop from Robot.run() so battery and dashboard changes apply live
     public void updatePIDF() {
+        if (useVoltageKF) updateVoltageKF();
         if (kP == lastP && kI == lastI && kD == lastD && kF == lastF) return;
         // CHANGE: skips the slow hardware write when nothing changed. It still sends on the
         // first call and whenever you edit kP/kI/kD/kF in Dashboard.
@@ -96,7 +147,7 @@ public class Shooter {
     }
 
     public static double[][] RED_SHOT_SPOTS = {
-            {55.5, 8.5, 1570},
+            {55.5, 8.5, 1550},
             {38.7 , 11, 1525}, // tune all of this
             {27.3, 8.6, 1565},
             {14.2, 15.7, 1585},
@@ -128,8 +179,10 @@ public class Shooter {
 
     public static double getClosestVelocity() {
         Pose pose = robot.drivetrain.getPose();
-        double x = pose.getX();
-        double y = pose.getY();
+        Pose goal = Common.getGoalForAlliance(Common.isRed, pose.getY() >= Common.FIELD_MIDLINE_Y);
+        Pose led = robot.turret.leadGoal(goal);
+        double x = pose.getX() + goal.getX() - led.getX();
+        double y = pose.getY() + goal.getY() - led.getY();
 
         double bestDistance = Double.MAX_VALUE;
         double bestVelocity = 0;

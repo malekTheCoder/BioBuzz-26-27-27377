@@ -58,6 +58,15 @@ public class RobotActions {
         );
     }
 
+    // ── FLOWER INTAKE ─────────────────────────────────────────────────────
+    public static Action flowerUp() {
+        return new InstantAction(() -> robot.flowerIntake.up());
+    }
+
+    public static Action flowerDown() {
+        return new InstantAction(() -> robot.flowerIntake.down());
+    }
+
     // ── Shooter ────────────────────────────────────────────────────────────
 
     // ── SHOOTER ───────────────────────────────────────────────────────────
@@ -74,25 +83,32 @@ public class RobotActions {
 
     double bestVelocity = robot.shooter.getClosestVelocity();
 
+    // Tune in Dashboard
+    public static double SHOOT_TOLERANCE_TPS = 12.5; // ticks/sec, same as TeleOp
+    public static double IDLE_VELOCITY = 1400; // resting speed in auto, same as TeleOp
+
     public static Action shootAction(double feedSeconds) {
         return new SequentialAction(
-                new InstantAction(() -> {
-                    robot.shooter.setPollenVelocity(robot.shooter.getClosestVelocity() - 10);
+                // Spin up and wait until the wheel reaches the SAME speed it was told to run at.
+                // No time limit: it keeps waiting until the wheel is at speed, like TeleOp.
+                new Actions.RunnableAction(() -> {
+                    double target = Shooter.getClosestVelocity() - 10;
+                    robot.shooter.setPollenVelocity(target);
+                    boolean atSpeed = Math.abs(target - robot.shooter.getPollenVelocity()) <= SHOOT_TOLERANCE_TPS;
+                    return !atSpeed; // true = keep waiting
                 }),
-                new Actions.RunnableAction(() ->
-                        Math.abs((robot.shooter.getClosestVelocity() - 300) - robot.shooter.getPollenVelocity()) > 10),
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(true);
                     robot.intake.intakeElements(1);
                     robot.transfer.loadElements(2000);
                 }),
                 new SleepAction(feedSeconds),
-                // 4. shut everything off
+                // 4. stop feeding and let the wheel rest at idle speed
                 new InstantAction(() -> {
                     robot.pollenServo.pollenGate(false);
                     robot.intake.stop();
                     robot.transfer.stop();
-                    robot.shooter.setPollenVelocity(0);
+                    robot.shooter.setPollenVelocity(IDLE_VELOCITY);
                 })
         );
     }
